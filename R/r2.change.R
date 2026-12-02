@@ -52,6 +52,22 @@
 #' Numeric. The confidence interval proportion for bootstrap CIs.
 #' `boot_ci` must be greater than 0 and less than 1.
 #' Irrelevant if `boot = NULL`.
+#' @param parallel
+#' Logical.
+#' If `TRUE` parallel processing will be used.
+#' If `FALSE` parallel processing will not be used.
+#' On Windows, the 'snow' package will be used.
+#' If on Mac or Linux, the 'snow' package will be used if `snow = TRUE`, the
+#' 'parallel' package will be used otherwise.
+#' @param cores
+#' Number of cores to use for parallel processing.
+#' Defaults to have the system's cores if the 'parallel' package is loaded or
+#' two cores otherwise. Only relevant if `parallel = TRUE`.
+#' @param snow
+#' Logical.
+#' If `TRUE`, the snow package will be used.
+#' If `FALSE`, the parallel package will be used if on Mac or Linux.
+#' Irrelevant if `parallel = FALSE` or if on a Windows system.
 #'
 #' @return
 #' A list of length X.
@@ -237,8 +253,51 @@ r2.change <- function(
     boot = NULL, boot_ci = .95, seed = NULL,
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
     std.lv = TRUE, miss = "default", est = "default", ordered = NULL,
-    name = "dr2", check = FALSE, save_out = FALSE
+    name = "dr2", check = FALSE, save_out = FALSE,
+    parallel = FALSE, cores = NA, snow = FALSE
   ) {
+  if (parallel) {
+    if (.Platform$OS.type == "windows" & !requireNamespace("snow")) {
+      error(
+        paste(
+          "Parallel processing is requested. As you are using Windows,",
+          "the 'snow' package is required, but it is not loaded.",
+          "Please load 'snow' or set 'parallel = FALSE'."
+        )
+      )
+    }
+    if (.Platform$OS.type != "windows" & snow & !requireNamespace("snow")) {
+      error(
+        paste(
+          "Parallel processing with the 'snow' package has been requested,",
+          "but the 'snow' package is not loaded.",
+          "Please load 'snow', set 'parallel = FALSE', or set 'snow = FALSE'",
+          "and ensure 'parallel' is loaded."
+        )
+      )
+    }
+    if (
+      .Platform$OS.type != "windows" & !snow & !requireNamespace("parallel")
+    ) {
+      error(
+        paste(
+          "Parallel processing with the 'parallel' package has been requested,",
+          "but the 'snow' package is not loaded.",
+          "Please load 'parallel', set 'parallel = FALSE', or set",
+          "'snow = TRUE' and ensure 'snow' is loaded."
+        )
+      )
+    }
+    if (is.na(cores)) {
+      if (requireNamespace("parallel")) {
+        cores_n <- parallel::detectCores() * .5
+      } else {
+        cores_n <- 2
+      }
+    } else {
+      cores_n <- cores
+    }
+  }
   if (!X %in% c(names(keys), names(keys_g), names(data))) {
     stop("'X' is not included in 'keys', 'keys_g', or 'data'.")
   }
@@ -707,72 +766,91 @@ r2.change <- function(
     }
     ##### Copied from sem.check #####
 
+    dr2.calc <- function(m, s, b) {
+      if (m == FALSE) {
+        return(NA)
+      } else {
+        if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
+          message(b, " / ", boot)
+        }
+
+        ##### Adapted from sem.check #####
+        m1 <- if (is.null(ordered)) {
+          if (est_c == "default") {
+            sem(
+              model   = m,
+              data    = data1[s, ],
+              missing = miss,
+              std.lv  = TRUE
+            )
+          } else {
+            sem(
+              model   = m,
+              data    = data1[s, ],
+              missing = miss,
+              estimator = est_c,
+              std.lv  = TRUE
+            )
+          }
+        } else {
+          if (est_o == "default") {
+            sem(
+              model   = m,
+              data    = data1[s, ],
+              missing = miss,
+              std.lv  = TRUE,
+              ordered = ordered
+            )
+          } else {
+            sem(
+              model   = m,
+              data    = data1[s, ],
+              missing = miss,
+              estimator = est_o,
+              std.lv  = TRUE,
+              ordered = ordered
+            )
+          }
+        }
+        ##### Adapted from sem.check #####
+
+        ss <- standardizedSolution(m1)
+        out <- ext.r2(ss, Y)
+        cm <- lavaan::lavInspect(m1, what = "cor.all")
+        yy <- cm[Y, Y, drop = FALSE]
+        zz <- cm[Z, Z, drop = FALSE]
+        zy <- cm[Z, Y, drop = FALSE]
+        b <- solve(zz, zy)
+        r2_r <- colSums(b * zy)/diag(yy)
+        out$r2$R2 - r2_r[[1]]
+      }
+    }
+
     message("Running bootstrap structural models")
     # Bootstrap models run with sem rather than sem.check because I do not want
     # to clog up people's cache or RAM with 1000s of models when save_out = TRUE
     # and this way is quicker, given there's no need to return actual models.
-    boot_dr2 <- mapply(
-      m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
-      FUN = function(m, s, b) {
-        if (m == FALSE) {
-          return(NA)
-        } else {
-          if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
-            message(b, " / ", boot)
-          }
-
-          ##### Adapted from sem.check #####
-          m1 <- if (is.null(ordered)) {
-            if (est_c == "default") {
-              sem(
-                model   = m,
-                data    = data1[s, ],
-                missing = miss,
-                std.lv  = TRUE
-              )
-            } else {
-              sem(
-                model   = m,
-                data    = data1[s, ],
-                missing = miss,
-                estimator = est_c,
-                std.lv  = TRUE
-              )
-            }
-          } else {
-            if (est_o == "default") {
-              sem(
-                model   = m,
-                data    = data1[s, ],
-                missing = miss,
-                std.lv  = TRUE,
-                ordered = ordered
-              )
-            } else {
-              sem(
-                model   = m,
-                data    = data1[s, ],
-                missing = miss,
-                estimator = est_o,
-                std.lv  = TRUE,
-                ordered = ordered
-              )
-            }
-          }
-          ##### Adapted from sem.check #####
-
-          ss <- standardizedSolution(m1)
-          out <- ext.r2(ss, Y)
-          cm <- lavaan::lavInspect(m1, what = "cor.all")
-          yy <- cm[Y, Y, drop = FALSE]
-          zz <- cm[Z, Z, drop = FALSE]
-          zy <- cm[Z, Y, drop = FALSE]
-          b <- solve(zz, zy)
-          r2_r <- colSums(b * zy)/diag(yy)
-          out$r2$R2 - r2_r[[1]]
-        }
+    if (!parallel) {
+      boot_dr2 <- mapply(
+        m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
+        FUN = function(m, s, b) dr2.calc(m, s, b)
+      )
+    } else {
+      if (.Platform$OS.type == "windows" | snow) {
+        cl <- snow::makeCluster(cores_n, type = "SOCK")
+        boot_dr2 <- snow::clusterMap(
+          cl, m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
+          fun = function(m, s, b) dr2.calc(m, s, b)
+        )
+        snow::stopCluster(cl)
+      } else {
+        parallel::mcmapply(
+          m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
+          FUN = function(m, s, b) dr2.calc(m, s, b),
+          mc.cores = cores_n
+        )
       }
-    )
+    }
   }
   if (save_out) {
     if (!dir.exists(file.path(cache_dir, paste0(name, "_ci")))) {
