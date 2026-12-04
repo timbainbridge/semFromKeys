@@ -272,6 +272,9 @@ sem.check <- function(
   if (!is.logical(use_sam)) {
     stop("'use_sam' is not logical. It should be 'TRUE' or 'FALSE'.")
   }
+  if (!is.numeric(conf_level) | conf_level <= 0 | conf_level >= 1) {
+    stop("'conf_level' must be numeric between 0 and 1.")
+  }
   if (!is.list(mods)) {
     stop(
       paste(
