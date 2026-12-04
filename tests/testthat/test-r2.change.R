@@ -328,3 +328,55 @@ test_that(
     )
   }
 )
+test_that(
+  "Parallel processing warnings",
+  {
+    if (!requireNamespace("snow")) {
+      expect_warning(
+        r2.change(
+          BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+          keys = keys, keys_g = keys_g, keys_b = keys_b, miss = "default",
+          boot = 20, boot_ci = .5, seed = 1, fit_save = FALSE,
+          parallel = TRUE, snow = TRUE, cores = 4
+        ),
+        "The function is running without paralell processing."
+      )
+      if (.Platform$OS.type == "unix" & !requireNamespace("parallel")) {
+        expect_warning(
+          r2.change(
+            BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+            keys = keys, keys_g = keys_g, keys_b = keys_b, miss = "default",
+            boot = 20, boot_ci = .5, seed = 1, fit_save = FALSE,
+            parallel = TRUE, cores = 4
+          ),
+          "The function is running without paralell processing."
+        )
+      }
+    }
+  }
+)
+test_that(
+  "Parallel processing working",
+  {
+    r2norm <- r2.change(
+      BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+      keys = keys, keys_g = keys_g, keys_b = keys_b, miss = "default",
+      boot = 20, boot_ci = .5, seed = 1, fit_save = FALSE
+    )
+    library(snow)
+    r2snow <- r2.change(
+      BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+      keys = keys, keys_g = keys_g, keys_b = keys_b, miss = "default",
+      boot = 20, boot_ci = .5, seed = 1, fit_save = FALSE,
+      parallel = TRUE, snow = TRUE, cores = 4
+    )
+    library(parallel)
+    r2para <- r2.change(
+      BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+      keys = keys, keys_g = keys_g, keys_b = keys_b, miss = "default",
+      boot = 20, boot_ci = .5, seed = 1, fit_save = FALSE,
+      parallel = TRUE, snow = FALSE, cores = 4
+    )
+    expect_all_equal(c(r2snow, r2para), r2norm)
+  }
+)
