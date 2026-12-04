@@ -187,7 +187,7 @@
 
 sem.cor <- function(
     data, fit_y, fit_x = NULL, items = NULL, item_loadings = NULL, nagy = TRUE,
-    fit_save = FALSE, fit_measures = "all", progress = TRUE,
+    conf_level = .95, fit_save = FALSE, fit_measures = "all", progress = TRUE,
     miss = "default", est = "default",
     name = "cors", check = FALSE, save_out = FALSE
 ) {
@@ -744,6 +744,7 @@ sem.cor <- function(
     data,
     name = name,
     keys_s = key,
+    conf_level = conf_level,
     progress = progress,
     fit_save = fit_save,
     fit_measures = fit_measures,
