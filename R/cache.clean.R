@@ -139,7 +139,7 @@ cache.clean <- function(older_than = NULL, name = NULL, interactive = TRUE) {
     files_time <- files[
       files0$mtime < cutoff &
         # Don't delete files that the package doesn't save.
-        grepl("_(fit(|_m)|par(|_std|ams)|mod|hash|dr2).rds$", files)
+        grepl("_(fit(|_m)|par(|_std|ams)|mod|hash|dr2|conf_level).rds$", files)
     ]
   }
   if (!is.null(name)) {
@@ -147,7 +147,7 @@ cache.clean <- function(older_than = NULL, name = NULL, interactive = TRUE) {
       grep(
         paste0(
           "/", paste0(name, "(|_(b|c))"),
-          "/", name, "_(fit(|_m)|par(|_std|ams)|mod|hash|dr2).rds$"
+          "/", name, "_(fit(|_m)|par(|_std|ams)|mod|hash|dr2|conf_level).rds$"
         ),
         files
       )
