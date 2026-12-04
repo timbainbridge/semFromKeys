@@ -51,7 +51,9 @@
 #' @param boot_ci
 #' Numeric. The confidence interval proportion for bootstrap CIs.
 #' `boot_ci` must be greater than 0 and less than 1.
-#' Irrelevant if `boot = NULL`.
+#' Defaults to `NULL`.
+#' Largely superseded by `conf_level` but it can be used to set different
+#' confidence levels for the bootstrap CIs and the structural model CIs.
 #'
 #' @return
 #' A list of length X.
@@ -234,10 +236,10 @@
 
 r2.change <- function(
     data, X, Y, Z, keys, keys_g = NULL, keys_b = NULL, extra = NULL,
-    boot = NULL, boot_ci = .95, seed = NULL,
+    boot = NULL, conf_level = .95, seed = NULL,
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
     std.lv = TRUE, miss = "default", est = "default", ordered = NULL,
-    name = "dr2", check = FALSE, save_out = FALSE
+    name = "dr2", check = FALSE, save_out = FALSE, boot_ci = NULL
   ) {
   if (!X %in% c(names(keys), names(keys_g), names(data))) {
     stop("'X' is not included in 'keys', 'keys_g', or 'data'.")
@@ -278,8 +280,14 @@ r2.change <- function(
       )
     )
   }
+  if (!is.numeric(conf_level) | conf_level <= 0 | conf_level >= 1) {
+    stop("'conf_level' must be numeric between 0 and 1.")
+  }
   if (!is.null(boot)) {
-    if (boot_ci <= 0 | boot_ci >= 1) {
+    if (is.null(boot_ci)) {
+      boot_ci <- conf_level
+    }
+    if (!is.numeric(boot_ci) | boot_ci <= 0 | boot_ci >= 1) {
       stop("'boot_ci' must be greater than 0 and less than 1.")
     }
     if (nrow(data) < 200) {
@@ -579,7 +587,7 @@ r2.change <- function(
   base_f <- sem.check(
     base_m, data1, keys_s = ks,
     fit_save = fit_save, fit_measures = fit_measures,
-    miss = miss, est = est, ordered = ordered,
+    miss = miss, est = est, ordered = ordered, conf_level = conf_level,
     name = name, check = check, save_out = save_out
   )
   pc <- sapply(base_f$fit, lavInspect, what = "post.check")
