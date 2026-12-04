@@ -1,13 +1,14 @@
 # semFromKeys (development version)
 
-* Fixed an major issue in `r2.change()` whereby items were included as single items and were uncorrelated with everything. The model would work but produce inaccurate results.
-* Added optional specification of `est`, principally for `r2.change()`, that allows different estimators for models with and without ordinal variables.
-* Fixed an issue in `cfa.from.keys()` whereby named 'extra' code could cause the function to fail with an obtuse error.
-* Fixed an issue in `r2.change()` that caused extra code longer than one line to be incorrectly added to model code or cause an obtuse error.
+* Items included as single item X or Z variables in `r2.change()` are now correctly correlated with all other X and Z variables.
+* Confidence interval levels can now be adjusted in structural models with the `conf_level` argument.
+* Specification of `est` now allows different estimators for models with and without ordinal variables (principally for `r2.change()`).
+* Code in 'extra' in `cfa.from.keys()` no longer occasionally causes the function to fail with an obtuse error.
+* Code in 'extra' longer than 1 line is now correctly added to model code in `r2.change()`.
 * Code in 'extra' in `r2.change` including variables that are not in the model is now excluded with a warning instead of issuing an error.
 * Correlated residuals are now excluded from structural output for `r2.change()`.
-* Fixed a minor issue where legacy saved parameter estimate objects would be found by `check.cache()` but not by `sem.check()`, causing an error.
-* Incorrect title for `sem.path()` fixed.
+* Legacy saved parameter estimate objects are now found by both `check.cache()` and `sem.check()`, instead of just `check.cache()`.
+* Title for `sem.path()` is now correct.
 
 # semFromKeys 0.6.0
 
