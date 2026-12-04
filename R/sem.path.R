@@ -139,7 +139,7 @@
 sem.path <- function(
     path, data, cfa_fit, extra = NULL,
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
-    miss = "default", est = "default",
+    miss = "default", est = "default", conf_level = .95,
     name = "sam", check = FALSE, save_out = FALSE
 ) {
 
@@ -304,7 +304,7 @@ sem.path <- function(
   fit <- sem.check(
     mod, data = data, keys_s = keys_s,
     fit_save = fit_save, fit_measures = fit_measures, progress = progress,
-    miss = miss, est = est, std = TRUE, ordered = NULL,
+    miss = miss, est = est, std = TRUE, ordered = NULL, conf_level = conf_level,
     name = name, check = check, save_out = save_out, use_sam = TRUE
   )
   x <- fit$par_std[[name]]
