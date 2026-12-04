@@ -53,7 +53,7 @@ test_that(
     cache.setup("tests/testthat/cache", interactive = FALSE)
     invisible(cfa.from.keys(keys[1], BFIGritHope, save_out = TRUE))
     expect_message(
-      cache.clean(name = "cfa", interactive = FALSE), "Deleted 6 file"
+      cache.clean(name = "cfa", interactive = FALSE), "Deleted 7 file"
     )
     cache.setup("tests/testthat/cache", interactive = FALSE)
     invisible(cfa.from.keys(keys[1], BFIGritHope, save_out = TRUE))

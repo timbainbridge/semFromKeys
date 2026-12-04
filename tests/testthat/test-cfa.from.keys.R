@@ -208,7 +208,8 @@ test_that(
         file.exists(file.path(cache_dir, name, paste0(name, "_par.rds"))),
         file.exists(file.path(cache_dir, name, paste0(name, "_fit_m.rds"))),
         file.exists(file.path(cache_dir, name, paste0(name, "_mod.rds"))),
-        file.exists(file.path(cache_dir, name, paste0(name, "_hash.rds")))
+        file.exists(file.path(cache_dir, name, paste0(name, "_hash.rds"))),
+        file.exists(file.path(cache_dir, name, paste0(name, "_conf_level.rds")))
       )
     )
     check_fit2 <- expect_no_message(

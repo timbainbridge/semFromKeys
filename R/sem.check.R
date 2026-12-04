@@ -1133,7 +1133,9 @@ check.cache <- function(
     if (
       file.exists(file.path(cache_dir, name, paste0(name, "_conf_level.rds")))
     ) {
-      conf_level0 <- file.path(cache_dir, name, paste0(name, "_conf_level.rds"))
+      conf_level0 <- readRDS(
+        file.path(cache_dir, name, paste0(name, "_conf_level.rds"))
+      )
     } else {
       conf_level0 <- FALSE
     }
