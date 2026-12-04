@@ -2,7 +2,7 @@
 
 ### Notes
 
-* Version 0.6.0 was the first version that included the `r2.change()` function. There were a couple of bugs on release, including an issue where including single-item (continuous) indicators would result in invalid models with no errors or warnings and reasonable looking numbers. The bug is not too serious because individual item inclusion will likely be rare. This has been fixed in 0.6.1.
+* Version 0.6.0 was the first version that included the `r2.change()` function. There were a couple of bugs on release, including an issue where including single-item (continuous) indicators would result in invalid models with no errors or warnings and reasonable looking numbers. The bug is not too serious because individual item inclusion will likely be rare and the function is likely not being used much yet. The issue has been fixed in 0.6.1.
 * Fixed a couple of other comparatively minor issues (see NEWS).
 * Added a few minor features.
 

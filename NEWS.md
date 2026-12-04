@@ -5,10 +5,10 @@
 * Specification of `est` now allows different estimators for models with and without ordinal variables (principally for `r2.change()`).
 * Code in 'extra' in `cfa.from.keys()` no longer occasionally causes the function to fail with an obtuse error.
 * Code in 'extra' longer than 1 line is now correctly added to model code in `r2.change()`.
-* Code in 'extra' in `r2.change` including variables that are not in the model is now excluded with a warning instead of issuing an error.
+* Code in 'extra' in `r2.change` including variables that are not in the model is now excluded with a warning instead of causing an error.
 * Correlated residuals are now excluded from structural output for `r2.change()`.
-* Legacy saved parameter estimate objects are now found by both `check.cache()` and `sem.check()`, instead of just `check.cache()`.
-* Title for `sem.path()` is now correct.
+* Legacy saved parameter estimate objects are now found by both `check.cache()` and `sem.check()`, instead of just `check.cache()`, avoiding an error.
+* The `sem.path()` title is now correct.
 
 # semFromKeys 0.6.0
 
@@ -17,7 +17,7 @@
 * Updated warning and error message handling to use `withCallingHandlers` so warnings and errors can still be connected to the model that caused the issue when `progress = FALSE`.
 * Updated README.
 * Updated examples to make them a little easier to follow.
-* Added further info to data description.
+* Added further info to the `BFIGritHope` data description.
 * Fixed a minor issue when some fit statistics could not be calculated.
 
 # semFromKeys 0.5.6
@@ -38,7 +38,7 @@
 
 # semFromKeys 0.5.4
 
-* Removed the rstudioapi suggestion as it is no longer used.
+* Removed `rstudioapi` from Suggests as it is no longer used.
 * Fixed a couple of small issues in the README file.
 * Fixed an issue whereby correlations could be inverted in `sem.cor` when `nagy = TRUE`.
 * Fixed a bug where correlations were not correctly selected into the matrix when `fit_x` was specified in `sem.cor`.
