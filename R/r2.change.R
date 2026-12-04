@@ -54,20 +54,24 @@
 #' Irrelevant if `boot = NULL`.
 #' @param parallel
 #' Logical.
-#' If `TRUE` parallel processing will be used.
-#' If `FALSE` parallel processing will not be used.
+#' If `TRUE` parallel processing will be used for bootstrap confidence
+#' intervals.
+#' If `FALSE` parallel processing will not be used for bootstrap confidence
+#' intervals.
 #' On Windows, the 'snow' package will be used.
 #' If on Mac or Linux, the 'snow' package will be used if `snow = TRUE`, the
 #' 'parallel' package will be used otherwise.
+#' Irrelevant if `boot = NULL`.
 #' @param cores
-#' Number of cores to use for parallel processing.
-#' Defaults to have the system's cores if the 'parallel' package is loaded or
-#' two cores otherwise. Only relevant if `parallel = TRUE`.
+#' Number of cores to use for parallel processing. Defaults to '2'.
+#' Only relevant if `parallel = TRUE` and `boot` is not `NULL`.
 #' @param snow
 #' Logical.
 #' If `TRUE`, the snow package will be used.
 #' If `FALSE`, the parallel package will be used if on Mac or Linux.
-#' Irrelevant if `parallel = FALSE` or if on a Windows system.
+#' Only relevant if `parallel = TRUE`, `boot` is not `NULL`, and running on a
+#' Unix system (i.e., Linux, Unix, or Mac).
+#' Irrelevant on Windows since Windows cannot use the parallel package.
 #'
 #' @return
 #' A list of length X.
@@ -212,6 +216,8 @@
 #' [cache.setup()] [sem.check()] [cfa.from.keys()] [bifactor.from.keys()]
 #'
 #' @importFrom lavaan lavInspect
+#' @importFrom lavaan sem
+#' @importFrom lavaan standardizedSolution
 #' @importFrom stats qnorm
 #' @importFrom stats na.omit
 #' @export
@@ -254,39 +260,49 @@ r2.change <- function(
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
     std.lv = TRUE, miss = "default", est = "default", ordered = NULL,
     name = "dr2", check = FALSE, save_out = FALSE,
-    parallel = FALSE, cores = NA, snow = FALSE
+    parallel = FALSE, cores = 2, snow = FALSE
   ) {
   if (parallel) {
     if (.Platform$OS.type == "windows" & !requireNamespace("snow")) {
-      error(
-        paste(
-          "Parallel processing is requested. As you are using Windows,",
-          "the 'snow' package is required, but it is not loaded.",
-          "Please load 'snow' or set 'parallel = FALSE'."
+      with_options(
+        warn = 1,
+        warning(
+          paste(
+            "Parallel processing is requested. As you are using Windows,",
+            "the 'snow' package is required, but it is not loaded.",
+            "The function is running without paralell processing."
+          )
         )
       )
+      parallel <- FALSE
     }
     if (.Platform$OS.type != "windows" & snow & !requireNamespace("snow")) {
-      error(
-        paste(
-          "Parallel processing with the 'snow' package has been requested,",
-          "but the 'snow' package is not loaded.",
-          "Please load 'snow', set 'parallel = FALSE', or set 'snow = FALSE'",
-          "and ensure 'parallel' is loaded."
+      with_options(
+        warn = 1,
+        warning(
+          paste(
+            "Parallel processing with the 'snow' package has been requested,",
+            "but the 'snow' package is not loaded.",
+            "The function is running without paralell processing."
+          )
         )
       )
+      parallel <- FALSE
     }
     if (
       .Platform$OS.type != "windows" & !snow & !requireNamespace("parallel")
     ) {
-      error(
-        paste(
-          "Parallel processing with the 'parallel' package has been requested,",
-          "but the 'snow' package is not loaded.",
-          "Please load 'parallel', set 'parallel = FALSE', or set",
-          "'snow = TRUE' and ensure 'snow' is loaded."
+      with_options(
+        warn = 1,
+        warning(
+          paste(
+            "Parallel processing with the 'parallel' package has been",
+            "requested, but the 'parallel' package is not loaded.",
+            "The function is running without paralell processing."
+          )
         )
       )
+      parallel <- FALSE
     }
     if (is.na(cores)) {
       if (requireNamespace("parallel")) {
@@ -367,7 +383,11 @@ r2.change <- function(
   keys_c <- keys[names(keys) %in% c(X, Y, Z) &
                    !names(keys) %in% c(names(keys_g), names(keys_b))]
   items <- c(X, Y, Z)[c(X, Y, Z) %in% names(data)]
-  items_o <- items[items %in% ordered]
+  if (length(items) > 0) {
+    items_o <- items[items %in% ordered]
+  } else {
+    items_o <- items
+  }
   if (length(items_o) > 0) {
     if (items_o %in% c(X, Z)) {
       stop(
@@ -816,7 +836,7 @@ r2.change <- function(
 
         ss <- standardizedSolution(m1)
         out <- ext.r2(ss, Y)
-        cm <- lavaan::lavInspect(m1, what = "cor.all")
+        cm <- lavInspect(m1, what = "cor.all")
         yy <- cm[Y, Y, drop = FALSE]
         zz <- cm[Z, Z, drop = FALSE]
         zy <- cm[Z, Y, drop = FALSE]
@@ -838,15 +858,25 @@ r2.change <- function(
     } else {
       if (.Platform$OS.type == "windows" | snow) {
         cl <- snow::makeCluster(cores_n, type = "SOCK")
+        snow::clusterExport(
+          cl,
+          c(
+            "dr2.calc", "sem", "standardizedSolution", "ext.r2", "lavInspect",
+            "data1", "progress", "boot", "est_o", "est_c", "miss", "ordered",
+            "X", "Y", "Z"
+          ),
+          envir = parent.frame()
+        )
         boot_dr2 <- snow::clusterMap(
           cl, m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
           fun = function(m, s, b) dr2.calc(m, s, b)
         )
         snow::stopCluster(cl)
+        boot_dr2 <- unlist(boot_dr2)
       } else {
-        parallel::mcmapply(
-          m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
+        boot_dr2 <- parallel::mcmapply(
           FUN = function(m, s, b) dr2.calc(m, s, b),
+          m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
           mc.cores = cores_n
         )
       }
