@@ -2,9 +2,12 @@
 % Please edit documentation in R/cache.setup.R
 \name{cache.setup}
 \alias{cache.setup}
-\title{Sets up a cache directory for storing model inputs and outputs}
+\alias{cache.clean}
+\title{Sets up and clean a cache directory for storing model inputs and outputs}
 \usage{
 cache.setup(location = "user", projectname = NULL, interactive = TRUE)
+
+cache.clean(older_than = NULL, name = NULL, interactive = TRUE)
 }
 \arguments{
 \item{location}{The cache location to save model objects to to enable checking.
@@ -18,38 +21,67 @@ if available, within the directory identified by \link[here:here]{here::here}.}
 Only relevant if \code{location = "user"}.}
 
 \item{interactive}{Logical.
-\code{TRUE} indicates that confirmation will be required before a cache directory
-is set \emph{if} the default location is not used.
+For \code{cache.setup()}, \code{TRUE} indicates that confirmation will be required
+before a cache directory is set \emph{if} the default location is not used and
 \code{FALSE} indicates that a cache directory will be set without confirmation.
-Irrelevant if \code{location = "user"}.
+For \code{cache.clean()}, \code{TRUE} indicates that confirmation will be required
+before files are deleted and \code{FALSE} indicates that files will be deleted
+without requiring confirmation.
 Defaults to \code{TRUE}.}
+
+\item{older_than}{A positive number indicating number of days (fractions allowed).
+Files with older modification times than this will be deleted
+after confirmation if \code{interactive = TRUE} or without confirmation if
+\code{interactive = FALSE}.
+At least one of \code{older_than} and \code{name} must be set.}
+
+\item{name}{A character indicating a model name.
+Files associated with a model of that name will be deleted after confirmation
+if \code{interactive = TRUE} or without confirmation if \code{interactive = FALSE}.
+At least one of \code{older_than} and \code{name} must be set.}
 }
 \value{
-The cache directory path (invisibly).
-Primarily called to set up the cache configuration.
+\code{cache.setup()} returns the cache directory path (invisibly).
+\code{cache.clean()} returns \code{NULL} (invisibly).
 }
 \description{
 Using \code{save_out = TRUE} or \code{check = TRUE} from various \code{semFromKeys}
 functions requires a cache directory to save model objects to or to check
-against. By default, \code{cache.setup} uses the system's default cache location,
-otherwise a location within the current working directory or project can be
-selected. The function needs to be run once after the environment is cleared
-whenever a cache directory is required.
+against.
+\code{cache.setup()} sets up a cache directory for these files to be saved in;
+\code{cache.clean()} cleans the cache directory of obsolete or unneeded files.
 }
 \details{
-Saving outputs to save time running identical models more than once requires
-files to be saved on your computer.
-To avoid writing to your computer without your permission,
-you are required to run this function first to ensure that you know \emph{that}
-files are being saved and \emph{where} files are being saved.
-The function temporarily sets a hidden environment variable '.cache_env',
-which will be removed whenever the environment is cleared.
+\code{cache.setup()} needs to be run once after the environment is cleared
+whenever a cache directory is required.
 
-By default, the function creates the cache directory in the standard place
-for the operating system being used, appended by \verb{semFromKeys/[projectname]}.
+\code{semFromKeys} functions have options to save inputs and outputs to save time
+running identical models more than once.
+This feature requires some way to know where you would like to save the
+files while avoiding writing to a location on your computer without your
+permission.
+Therefore, \code{cache.setup()} must be run prior to running any models with
+\code{check = TRUE} or \code{save_out = TRUE} to ensure that you know \emph{that} files are
+being saved and \emph{where} files are being saved.
+The function temporarily sets a hidden environment variable '.cache_env',
+which will be removed whenever the global environment is cleared.
+
+Once a cache directory has been set and files have been saved,
+\code{cache.clean()} can be used to clean the directory based on options specified
+in the function call.
+}
+\section{cache.setup}{
+
+
+By default, \code{cache.setup()} creates the cache directory in the standard cache
+directory for the operating system being used, appended by
+\verb{semFromKeys/[projectname]}.
+The system's default cache directory is determined by \code{\link[tools:R_user_dir]{tools::R_user_dir()}}
+with \code{which = "cache"}.
 By default, \code{projectname} will be auto-detected using the last directory from
-\link[here:here]{here::here}, if available, or \link{getwd}, if not. Alternatively, \code{projectname}
-can be set manually by specifying with the \code{projectname} argument.
+\code{\link[here:here]{here::here()}}, if available, or \code{\link[=getwd]{getwd()}}, if not.
+Alternatively, \code{projectname} can be set manually by specifying with the
+\code{projectname} argument.
 
 To use a location within the current working directory structure, the
 desired location should be specified with the \code{location} argument.
@@ -64,13 +96,52 @@ variable containing the information---\code{.cache_env}---is saved within the
 working environment. Other functions from the package will look for and use
 \code{.cache_env} to identify the cache directory.
 As a result, whenever the working environment is cleared (e.g., upon closing
-RStudio) or whenever the \code{.cache_env} is otherwise removed, the \code{cache.setup}
-function will need to be re-run before the cache functionality will work,
-regardless of the status of any recently used cache directories.
+RStudio) or whenever the \code{.cache_env} is otherwise removed, \code{cache.setup()}
+will need to be re-run before the cache functionality will work, regardless
+of the status of any recently used cache directories.
 
 The function relies on code that was unavailable in versions of R prior to
 version 4.0, so anyone using an earlier version of R will either have to
 update R or forgo the caching functionality.
+
+Functions that directly or indirectly might require a cache directory are:
+\link{cfa.from.keys}, \link{bifactor.from.keys}, \link{efa.from.keys}, \link{esem.from.mods},
+\link{esem.from.keys}, \link{sem.cor}, \link{sem.path}, and \link{sem.check}.
+}
+
+\section{cache.clean}{
+
+
+\code{cache.clean()} cleans a cache directory set with \code{cache.setup()}.
+It only deletes files saved with \code{semFromKeys} functions and empty
+sub-directories within the cache directory.
+If a cache directory is not set, then the function will abort with an error;
+if the wrong cache directory is set then \code{cache.clean()} may find files in
+the wrongly set cache directory, which could result in \code{semFromKeys} files
+being accidentally deleted.
+
+\code{cache.clean()} is interactive if run in an interactive session with
+\code{interactive = TRUE}, so it will ask for confirmation before deleting
+anything.
+It is recommended to run interactively whenever feasible.
+An error will occur if attempting to run in a non-interactive
+session without setting \code{interactive = FALSE}.
+
+\code{name} finds files using \code{\link[=grep]{grep()}}.
+This means that model names with '.' will match anything where the '.' is in
+the string.
+Thus, \code{a.1} will match \code{a_1}, \code{a11}, \code{ab1}, etc.
+This can also be used to easily match all files in the cache directory (with
+creation dates older than \code{older_than} if specified) by specifying
+\code{name = '.*'}, which indicates anything ('.') matched any number of times
+('*').
+Recall, however, that the function only matches outputs created by
+\code{semFromKeys} functions, so if files have been added to the cache directory
+that do not match \code{semFromKeys} outputs, these will not be selected for
+deletion, even if \code{name = '.*'}.
+
+If both \code{older_than} and \code{name} are specified then both have to be matched
+for files to be selected for deletion.
 
 \code{semFromKeys} has no way to know what directories you have specified as the
 cache in the past and cannot clean up unknown former cache directories.
@@ -78,11 +149,8 @@ Therefore, it is recommended that you use either the default location or
 the same location for all models within the same project.
 Either of these will enable easy detection, so that unneeded cached files
 can be found and deleted.
-
-Functions that directly or indirectly might require a cache directory are:
-\link{cfa.from.keys}, \link{bifactor.from.keys}, \link{efa.from.keys}, \link{esem.from.mods},
-\link{esem.from.keys}, \link{sem.cor}, \link{sem.path}, and \link{sem.check}.
 }
+
 \examples{
 \dontrun{
   # Setup a cache directory
@@ -101,9 +169,24 @@ Functions that directly or indirectly might require a cache directory are:
   cfa_fit <- cfa.from.keys(
     keys, BFIGritHope, fit_save = TRUE, check = TRUE, save_out = TRUE
   )
+
+  # The cache.clean lines are commented out so you do not inadvertently
+  # delete any models created with your own code in the same cache directory.
+
+  # cache.clean(30)  # Delete files not modified in the last 30 days.
+  # cache.clean(60/86400)  # Delete files not modified in the last minute.
+  # Delete all files matching those created by the package in the current
+  # cache directory and subdirectories without confirmation.
+  # cache.clean(0, interactive = FALSE)
 }
 }
 \seealso{
-\link{cache.clean}, \link{cfa.from.keys}, \link{bifactor.from.keys}, \link{efa.from.keys},
-\link{esem.from.mods}, \link{sem.check}, \link[tools:R_user_dir]{tools::R_user_dir}, \link[here:here]{here::here}, \link{getwd}
+All \code{semFromKeys} modelling functions can use cache directories, including
+\code{\link[=cfa.from.keys]{cfa.from.keys()}}, \code{\link[=bifactor.from.keys]{bifactor.from.keys()}}, \code{\link[=efa.from.keys]{efa.from.keys()}}, \code{\link[=sem.cor]{sem.cor()}},
+\code{\link[=esem.from.keys]{esem.from.keys()}}, \code{\link[=esem.from.mods]{esem.from.mods()}}, and \code{\link[=sem.path]{sem.path()}}.
+
+The default cache location for the OS is determined with \link[tools:R_user_dir]{tools::R_user_dir}.
+
+The current directory is determined with \code{\link[here:here]{here::here()}} (if available), or
+\code{\link[=getwd]{getwd()}} otherwise.
 }
