@@ -14,6 +14,7 @@ sem.path(
   progress = TRUE,
   miss = "default",
   est = "default",
+  conf_level = 0.95,
   name = "sam",
   check = FALSE,
   save_out = FALSE
@@ -68,6 +69,9 @@ If length 2, the names should be \code{continuous} and \code{ordered}.
 \code{ordered} sets the estimator for models with at least one ordinal variable.
 The length 2 option is only relevant if at least one ordinal variable is
 specified in \code{ordered}.}
+
+\item{conf_level}{A number in the range (0, 1).
+The confidence interval level. Defaults to .95.}
 
 \item{name}{A string indicating a subdirectory where model outputs will be saved when
 \code{save_out = TRUE} and checked against when \code{check = TRUE}.

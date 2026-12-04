@@ -12,6 +12,7 @@ sem.cor(
   items = NULL,
   item_loadings = NULL,
   nagy = TRUE,
+  conf_level = 0.95,
   fit_save = FALSE,
   fit_measures = "all",
   progress = TRUE,
@@ -45,6 +46,9 @@ Irrelevant if \code{items = NULL}.}
 
 \item{nagy}{Logical. Indicates whether to use Nagy and colleagues' (2017) extension
 procedure instead of Burt's (1976) 2-stage procedure.}
+
+\item{conf_level}{A number in the range (0, 1).
+The confidence interval level. Defaults to .95.}
 
 \item{fit_save}{Logical.
 If \code{TRUE}, model fit measures are included in the output.

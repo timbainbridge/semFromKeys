@@ -20,6 +20,7 @@ sem.check(
   orthogonal = FALSE,
   target = NULL,
   progress = TRUE,
+  conf_level = 0.95,
   name = "sem",
   check = FALSE,
   save_out = FALSE,
@@ -35,6 +36,7 @@ check.cache(
   std.lv = NULL,
   orthogonal = NULL,
   ordered = NULL,
+  conf_level = NULL,
   data = NULL,
   keys_s = NULL,
   keys_e = NULL,
@@ -117,6 +119,9 @@ By default, lots of models will result in extensive messages being printed.
 To include only bare-bones progress (e.g., "Fitting models", "Generating
 parameter estimates"), errors, and warnings, set \code{progress = FALSE}.}
 
+\item{conf_level}{A number in the range (0, 1).
+The confidence interval level. Defaults to .95.}
+
 \item{name}{A string indicating a subdirectory where model outputs will be saved when
 \code{save_out = TRUE} and checked against when \code{check = TRUE}.
 Defaults to "sem".
@@ -197,8 +202,8 @@ the comparisons performed are for:
 \itemize{
 \item model code;
 \item hashes of the data (using \link[openssl:md5]{openssl::md5});
-\item values of the \code{miss}, \code{est}, \code{std}, \code{std.lv}, \code{orthogonal}, \code{ordered}, and
-\code{seed} parameters;
+\item values of the \code{miss}, \code{est}, \code{std}, \code{std.lv}, \code{orthogonal}, \code{ordered},
+\code{conf_level}, and \code{seed} parameters;
 \item the class of model objects (i.e., class lavaan); and,
 \item the class of parameter estimates (i.e., class lavaan.data.frame).
 }

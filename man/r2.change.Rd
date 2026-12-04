@@ -14,7 +14,7 @@ r2.change(
   keys_b = NULL,
   extra = NULL,
   boot = NULL,
-  boot_ci = 0.95,
+  conf_level = 0.95,
   seed = NULL,
   fit_save = TRUE,
   fit_measures = "all",
@@ -25,7 +25,8 @@ r2.change(
   ordered = NULL,
   name = "dr2",
   check = FALSE,
-  save_out = FALSE
+  save_out = FALSE,
+  boot_ci = NULL
 )
 }
 \arguments{
@@ -64,9 +65,8 @@ If \code{NULL}, then bootstrap confidence intervals are not calculated.
 If numeric, then bootstrap confidence intervals are calculated with a number
 of bootstrap samples equal to the value of \code{boot}.}
 
-\item{boot_ci}{Numeric. The confidence interval proportion for bootstrap CIs.
-\code{boot_ci} must be greater than 0 and less than 1.
-Irrelevant if \code{boot = NULL}.}
+\item{conf_level}{A number in the range (0, 1).
+The confidence interval level. Defaults to .95.}
 
 \item{seed}{A number used in \code{\link[=set.seed]{set.seed()}} for bootstrap data selection.
 Defaults to \code{NA} indicating a random}
@@ -138,6 +138,12 @@ are saved.
 If \code{FALSE}, nothing is saved.
 Selecting \code{save_out = TRUE} enables the function to not rerun models next
 time if \code{check = TRUE} and nothing has changed in the meantime.}
+
+\item{boot_ci}{Numeric. The confidence interval proportion for bootstrap CIs.
+\code{boot_ci} must be greater than 0 and less than 1.
+Defaults to \code{NULL}.
+Largely superseded by \code{conf_level} but it can be used to set different
+confidence levels for the bootstrap CIs and the structural model CIs.}
 }
 \value{
 A list of length X.
