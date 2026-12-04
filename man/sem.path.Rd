@@ -2,7 +2,7 @@
 % Please edit documentation in R/sem.path.R
 \name{sem.path}
 \alias{sem.path}
-\title{Runs an SEM path model based on CFA model outputs}
+\title{Runs ESEM based on CFA and EFA model outputs.}
 \usage{
 sem.path(
   path,

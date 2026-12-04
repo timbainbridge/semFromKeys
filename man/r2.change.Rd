@@ -25,10 +25,7 @@ r2.change(
   ordered = NULL,
   name = "dr2",
   check = FALSE,
-  save_out = FALSE,
-  parallel = FALSE,
-  cores = 2,
-  snow = FALSE
+  save_out = FALSE
 )
 }
 \arguments{
@@ -141,26 +138,6 @@ are saved.
 If \code{FALSE}, nothing is saved.
 Selecting \code{save_out = TRUE} enables the function to not rerun models next
 time if \code{check = TRUE} and nothing has changed in the meantime.}
-
-\item{parallel}{Logical.
-If \code{TRUE} parallel processing will be used for bootstrap confidence
-intervals.
-If \code{FALSE} parallel processing will not be used for bootstrap confidence
-intervals.
-On Windows, the 'snow' package will be used.
-If on Mac or Linux, the 'snow' package will be used if \code{snow = TRUE}, the
-'parallel' package will be used otherwise.
-Irrelevant if \code{boot = NULL}.}
-
-\item{cores}{Number of cores to use for parallel processing. Defaults to '2'.
-Only relevant if \code{parallel = TRUE} and \code{boot} is not \code{NULL}.}
-
-\item{snow}{Logical.
-If \code{TRUE}, the snow package will be used.
-If \code{FALSE}, the parallel package will be used if on Mac or Linux.
-Only relevant if \code{parallel = TRUE}, \code{boot} is not \code{NULL}, and running on a
-Unix system (i.e., Linux, Unix, or Mac).
-Irrelevant on Windows since Windows cannot use the parallel package.}
 }
 \value{
 A list of length X.
@@ -216,8 +193,6 @@ models without ordinal variables, then \code{est} must be specified as a length 
 vector (or list) with a \code{continuous} value and an \code{ordered} value specifying
 the estimators for each case
 (e.g., \code{est = c(continuous = "MLR", ordered = "WLSMV")}).
-Ordinal single-item indicator variables are currently only supported for Y
-variables.
 
 The function supports single-item indicators, which can be included in X, Y,
 or Z.
