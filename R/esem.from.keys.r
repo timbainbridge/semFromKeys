@@ -285,7 +285,7 @@
 esem.from.keys <- function(
     data, keys_e, keys, extra = NULL,
     fit_save = FALSE, fit_measures = "all", progress = TRUE,
-    miss = "default", est = "default",
+    miss = "default", est = "default", conf_level = .95,
     name = "esam", check = FALSE, save_out = FALSE
 ) {
   if (sum(sapply(keys, function(x) length(x) != 1)) == 0) {
@@ -405,6 +405,7 @@ esem.from.keys <- function(
     est = est,
     std.lv = TRUE,
     ordered = NULL,
+    conf_level = conf_level,
     check = check,
     save_out = save_out,
     use_sam = TRUE,
@@ -460,7 +461,7 @@ esem.from.keys <- function(
 esem.from.mods <- function(
     data, efa_fit, cfa_fit = NULL, bif_fit = NULL,
     fit_save = FALSE, fit_measures = "all", progress = TRUE,
-    miss = "default", est = "default",
+    miss = "default", est = "default", conf_level = .95,
     name = "esem", check = FALSE, save_out = FALSE
 ) {
   if (is.null(cfa_fit) & is.null(bif_fit)) {
@@ -731,6 +732,7 @@ esem.from.mods <- function(
     est = est,
     std.lv = FALSE,  # Params are set from measurement models.
     ordered = NULL,
+    conf_level = conf_level,
     check = check,
     save_out = save_out
   )
