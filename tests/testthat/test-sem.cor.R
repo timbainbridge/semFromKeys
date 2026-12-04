@@ -913,3 +913,16 @@ test_that(
     )
   }
 )
+test_that(
+  "conf_level outside of range",
+  {
+    expect_error(
+      sem.cor(BFIGritHope, cfa_fit, nagy = FALSE, conf_level = 1),
+      "'conf_level' must be numeric between 0 and 1."
+    )
+    expect_error(
+      sem.cor(BFIGritHope, cfa_fit, nagy = FALSE, conf_level = 0),
+      "'conf_level' must be numeric between 0 and 1."
+    )
+  }
+)
