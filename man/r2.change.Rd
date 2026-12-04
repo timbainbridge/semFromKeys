@@ -193,6 +193,8 @@ models without ordinal variables, then \code{est} must be specified as a length 
 vector (or list) with a \code{continuous} value and an \code{ordered} value specifying
 the estimators for each case
 (e.g., \code{est = c(continuous = "MLR", ordered = "WLSMV")}).
+Ordinal single-item indicator variables are currently only supported for Y
+variables.
 
 The function supports single-item indicators, which can be included in X, Y,
 or Z.
