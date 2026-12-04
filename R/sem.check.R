@@ -80,6 +80,9 @@
 #' `NULL` indicates that all variables should be treated as continuous.
 #' Otherwise, variables matching an element of the vector will be treated as
 #' continuous. Defaults to `NULL`.
+#' @param conf_level
+#' A number in the range (0, 1).
+#' The confidence interval level. Defaults to .95.
 #' @param progress
 #' If `TRUE`, messages showing progress on individual models are printed.
 #' If `FALSE`, general messages on progress and warning and error messages for
@@ -152,8 +155,8 @@
 #' the comparisons performed are for:
 #' * model code;
 #' * hashes of the data (using [openssl::md5]);
-#' * values of the `miss`, `est`, `std`, `std.lv`, `orthogonal`, `ordered`, and
-#' `seed` parameters;
+#' * values of the `miss`, `est`, `std`, `std.lv`, `orthogonal`, `ordered`,
+#' `conf_level`, and `seed` parameters;
 #' * the class of model objects (i.e., class lavaan); and,
 #' * the class of parameter estimates (i.e., class lavaan.data.frame).
 #'
@@ -204,7 +207,8 @@ sem.check <- function(
     fit_save = FALSE, fit_measures = "all",
     miss = "default", est = "default", std.lv = TRUE, std = TRUE,
     ordered = NULL, orthogonal = FALSE, target = NULL, progress = TRUE,
-    name = "sem", check = FALSE, save_out = FALSE, use_sam = FALSE
+    conf_level = .95, name = "sem", check = FALSE, save_out = FALSE,
+    use_sam = FALSE
 ) {
   if (!is.logical(fit_save)) {
     stop("'fit_save' is not logical. It should be 'TRUE' or 'FALSE'.")
@@ -400,13 +404,14 @@ sem.check <- function(
     checkout <- check.cache(
       name = name, mods = mods, miss = miss, est = est, std = std,
       std.lv = std.lv, orthogonal = orthogonal, ordered = ordered,
-      data = data, keys_s = keys_s, keys_e = keys_e
+      conf_level = conf_level, data = data, keys_s = keys_s, keys_e = keys_e
     )
     m_test <- checkout$m_test
     d_test <- checkout$d_test
     param_test <- checkout$param_test
     fit_type <- checkout$fit_type
     par_type <- checkout$par_type
+    cl_test <- checkout$cl_test
     if (sum(m_test) > 0 & sum(d_test) > 0 & param_test & sum(fit_type) > 0) {
       if (file.exists(file.path(cache_dir, name, paste0(name, "_fit.rds")))) {
         fit0 <- readRDS(file.path(cache_dir, name, paste0(name, "_fit.rds")))
@@ -434,6 +439,7 @@ sem.check <- function(
     fit_type <- FALSE
     par_type <- FALSE
     fit_m0 <- FALSE
+    cl_test <- FALSE
   }
   if (save_out) {
     # Create objects for saving
@@ -727,7 +733,7 @@ sem.check <- function(
   message("Generating parameter estimates")
   par <- mapply(
     function(m1, d1, n_mod, fit1, pt, n) {
-      if (d1 & m1 & pt & param_test) {
+      if (d1 & m1 & pt & param_test & cl_test) {
         out <- par0[[n_mod]]
       } else {
         if (progress) {
@@ -747,9 +753,9 @@ sem.check <- function(
         withCallingHandlers(
           {
             if (std) {
-              standardizedSolution(fit1)
+              standardizedSolution(fit1, level = conf_level)
             } else {
-              parameterEstimates(fit1, standardized = TRUE)
+              parameterEstimates(fit1, standardized = TRUE, level = conf_level)
             }
           },
           error = function(e) message("Error in '", n_mod, "':"),
@@ -882,10 +888,13 @@ sem.check <- function(
     if (fit_save) {
       saveRDS(fit_m1, file.path(cache_dir, name, paste0(name, "_fit_m.rds")))
     }
-    # Save mod + hash + params
+    # Save mod + hash + params + conf_level
     saveRDS(mods, file.path(cache_dir, name, paste0(name, "_mod.rds")))
     saveRDS(hash_d, file.path(cache_dir, name, paste0(name, "_hash.rds")))
     saveRDS(params, file.path(cache_dir, name, paste0(name, "_params.rds")))
+    saveRDS(
+      conf_level, file.path(cache_dir, name, paste0(name, "_conf_level.rds"))
+    )
   }
   # Return
   if (std) {
@@ -909,7 +918,7 @@ sem.check <- function(
 check.cache <- function(
     name, mods = NULL,
     miss = NULL, est = NULL, std = NULL, std.lv = NULL, orthogonal = NULL,
-    ordered = NULL,
+    ordered = NULL, conf_level = NULL,
     data = NULL, keys_s = NULL, keys_e = NULL, seed = NULL
 ) {
   # Find the cache directory if set
@@ -931,8 +940,8 @@ check.cache <- function(
   }
   cache_dir <- get("cache_dir", envir = get(".cache_env", envir = env))
   params <- list(
-    miss = miss, est = est, std = std, std.lv = std.lv,
-    orthogonal = orthogonal, ordered = ordered, seed = seed
+    miss = miss, est = est, std = std, std.lv = std.lv, orthogonal = orthogonal,
+    ordered = ordered, seed = seed
   )
   # If the specific folder does not exist, then checks must fail to find matches
   if (!dir.exists(file.path(cache_dir, name))) {
@@ -957,10 +966,15 @@ check.cache <- function(
     } else {
       d_test <- NULL
     }
+    if (!is.null(conf_level)) {
+      cl_test <- FALSE
+    } else {
+      cl_test <- NULL
+    }
     return(
       list(
         m_test = m_test, param_test = param_test, d_test = d_test,
-        fit_type = fit_type, par_type = par_type
+        fit_type = fit_type, par_type = par_type, cl_test = cl_test
       )
     )
   }
@@ -1112,10 +1126,22 @@ check.cache <- function(
     fit_type <- NULL
     par_type <- NULL
   }
+  if (!is.null(conf_level)) {
+    if (
+      file.exists(file.path(cache_dir, name, paste0(name, "_conf_level.rds")))
+    ) {
+      conf_level0 <- file.path(cache_dir, name, paste0(name, "_conf_level.rds"))
+    } else {
+      conf_level0 <- FALSE
+    }
+    cl_test <- conf_level0 == conf_level
+  } else {
+    cl_test <- NULL
+  }
   return(
     list(
       m_test = m_test, param_test = param_test, d_test = d_test,
-      fit_type = fit_type, par_type = par_type
+      fit_type = fit_type, par_type = par_type, cl_test = cl_test
     )
   )
 }
