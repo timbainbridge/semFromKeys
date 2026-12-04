@@ -898,3 +898,18 @@ test_that(
     )
   }
 )
+test_that(
+  "Changing conf_level works",
+  {
+    cors9 <- sem.cor(BFIGritHope, cfa_fit, nagy = FALSE, conf_level = .9)
+    cors95 <- sem.cor(BFIGritHope, cfa_fit, nagy = FALSE)
+    expect_all_true(
+      cors95$ci$ci_lower[cors95$ci$ci_lower != 1] <
+        cors9$ci$ci_lower[cors9$ci$ci_lower != 1]
+    )
+    expect_all_true(
+      cors95$ci$ci_upper[cors95$ci$ci_upper != 1] >
+        cors9$ci$ci_upper[cors9$ci$ci_upper != 1]
+    )
+  }
+)
