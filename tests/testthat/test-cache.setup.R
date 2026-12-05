@@ -37,6 +37,6 @@ test_that(
     expect_message(
       cache.search(), "conf.*fit.*fit.*hash.*mod.*par.rds.*params"
     )
-    cache.clean(0)
+    cache.clean(0, interactive = FALSE)
   }
 )
