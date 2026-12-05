@@ -3,11 +3,14 @@
 \name{cache.setup}
 \alias{cache.setup}
 \alias{cache.clean}
+\alias{cache.search}
 \title{Sets up and clean a cache directory for storing model inputs and outputs}
 \usage{
 cache.setup(location = "user", projectname = NULL, interactive = TRUE)
 
 cache.clean(older_than = NULL, name = NULL, interactive = TRUE)
+
+cache.search(name = NULL, older_than = NULL)
 }
 \arguments{
 \item{location}{The cache location to save model objects to to enable checking.
@@ -49,7 +52,8 @@ Using \code{save_out = TRUE} or \code{check = TRUE} from various \code{semFromKe
 functions requires a cache directory to save model objects to or to check
 against.
 \code{cache.setup()} sets up a cache directory for these files to be saved in;
-\code{cache.clean()} cleans the cache directory of obsolete or unneeded files.
+\code{cache.clean()} cleans the cache directory of obsolete or unneeded files;
+\code{cache.search()} shows files saved in the current cache directory (if set).
 }
 \details{
 \code{cache.setup()} needs to be run once after the environment is cleared
@@ -68,7 +72,23 @@ which will be removed whenever the global environment is cleared.
 
 Once a cache directory has been set and files have been saved,
 \code{cache.clean()} can be used to clean the directory based on options specified
-in the function call.
+in the function call, and \code{cache.search()} can be used to find files that
+have been saved to the current cache directory.
+
+Files saved in a typical \code{semFromKeys} function when \code{save_out = TRUE}
+include:
+\itemize{
+\item the fitted lavaan objects, \verb{[name]_fit.rds};
+\item the models' parameter estimates, \verb{[name]_par.rds};
+\item the models' fit statistics, \verb{[name]_fit_m.rds};
+\item the models' lavaan code, \verb{[name]_mod.rds};
+\item hashes of the data, \verb{[name]_hash.rds} (uniquely identifying the dataset);
+and
+\item the confidence level, \verb{[name]_conf_level.rds}.
+}
+
+\verb{[name]} indicates the value entered for the 'name' argument in the function
+call that ran the models.
 }
 \section{cache.setup}{
 
@@ -149,6 +169,13 @@ Therefore, it is recommended that you use either the default location or
 the same location for all models within the same project.
 Either of these will enable easy detection, so that unneeded cached files
 can be found and deleted.
+}
+
+\section{cache.search}{
+
+
+\code{cache.search()} functions similarly to \code{cache.clean()} except instead of
+deleting files it simply prints the files to the console.
 }
 
 \examples{

@@ -2,6 +2,7 @@
 
 export(bifactor.from.keys)
 export(cache.clean)
+export(cache.search)
 export(cache.setup)
 export(cfa.from.keys)
 export(check.cache)

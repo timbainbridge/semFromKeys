@@ -4,7 +4,8 @@
 #' functions requires a cache directory to save model objects to or to check
 #' against.
 #' `cache.setup()` sets up a cache directory for these files to be saved in;
-#' `cache.clean()` cleans the cache directory of obsolete or unneeded files.
+#' `cache.clean()` cleans the cache directory of obsolete or unneeded files;
+#' `cache.search()` shows files saved in the current cache directory (if set).
 #'
 #' `cache.setup()` needs to be run once after the environment is cleared
 #' whenever a cache directory is required.
@@ -58,7 +59,21 @@
 #'
 #' Once a cache directory has been set and files have been saved,
 #' `cache.clean()` can be used to clean the directory based on options specified
-#' in the function call.
+#' in the function call, and `cache.search()` can be used to find files that
+#' have been saved to the current cache directory.
+#'
+#' Files saved in a typical `semFromKeys` function when `save_out = TRUE`
+#' include:
+#' * the fitted lavaan objects, `[name]_fit.rds`;
+#' * the models' parameter estimates, `[name]_par.rds`;
+#' * the models' fit statistics, `[name]_fit_m.rds`;
+#' * the models' lavaan code, `[name]_mod.rds`;
+#' * hashes of the data, `[name]_hash.rds` (uniquely identifying the dataset);
+#' and
+#' * the confidence level, `[name]_conf_level.rds`.
+#'
+#' `[name]` indicates the value entered for the 'name' argument in the function
+#' call that ran the models.
 #'
 #' @section cache.setup:
 #'
@@ -136,6 +151,11 @@
 #' the same location for all models within the same project.
 #' Either of these will enable easy detection, so that unneeded cached files
 #' can be found and deleted.
+#'
+#' @section cache.search:
+#'
+#' `cache.search()` functions similarly to `cache.clean()` except instead of
+#' deleting files it simply prints the files to the console.
 #'
 #' @seealso
 #' All `semFromKeys` modelling functions can use cache directories, including
@@ -331,7 +351,7 @@ cache.clean <- function(older_than = NULL, name = NULL, interactive = TRUE) {
       message(
         paste0(
           "About to delete the following ", length(files_del),
-          " file(s), older than ", older_than, " days from\n '",
+          " file(s) from\n '",
           cache_dir, "':\n\n  ",
           paste0(
             sub(paste0(cache_dir, ".*/"), "", files_del), collapse = "\n  "
@@ -403,6 +423,89 @@ cache.clean <- function(older_than = NULL, name = NULL, interactive = TRUE) {
       "The cache directory ('", cache_dir, "') has been deleted.\n",
       "To use 'check = TRUE' or 'save_out = TRUE',",
       "'cache.setup()' will have to be reinitiated."
+    )
+  )
+  return(invisible(NULL))
+}
+
+#' @rdname cache.setup
+#' @export cache.search
+
+cache.search <- function(name = NULL, older_than = NULL) {
+  found <- FALSE
+  for (i in 1:5) {
+    env <- parent.frame(i)
+    if (exists(".cache_env", envir = env)) {
+      found <- TRUE
+      break
+    }
+  }
+  if (!found) {
+    warning(
+      paste(
+        "A cache directory is not configured so cannot be searched.",
+        "Use the 'cache.setup()' function to configure a directory to search."
+      )
+    )
+    return(invisible(NULL))
+  }
+  cache_dir <- get("cache_dir", envir = get(".cache_env", envir = env))
+  files0 <- file.info(
+    list.files(cache_dir, full.names = TRUE, recursive = TRUE)
+  )
+  files <- rownames(files0)
+  if (!is.null(older_than)) {
+    cutoff <- Sys.time() - (older_than * 86400)  # convert days to seconds
+    files_time <- files[
+      files0$mtime < cutoff &
+        # Don't show files that the package doesn't save.
+        grepl("_(fit(|_m)|par(|_std|ams)|mod|hash|dr2|conf_level).rds$", files)
+    ]
+  }
+  if (!is.null(name)) {
+    files_name <- files[
+      grep(
+        paste0(
+          "/", paste0(name, "(|_(b|c))"),
+          "/", name, "_(fit(|_m)|par(|_std|ams)|mod|hash|dr2|conf_level).rds$"
+        ),
+        files
+      )
+    ]
+  }
+  if (is.null(older_than)) {
+    files_show <- files_name
+    if (length(files_show) == 0) {
+      message("No files in the cache directory match ", name, ".")
+      return(invisible(NULL))
+    }
+  } else if (is.null(name)) {
+    files_show <- files_time
+    if (length(files_show) == 0) {
+      message(
+        "No files in the cache directory are older than ", older_than, " days."
+      )
+      return(invisible(NULL))
+    }
+  } else {
+    files_show <- files[files %in% files_name & files %in% files_time]
+    if (length(files_show) == 0) {
+      message(
+        paste(
+          "No files in the cache directory match", name, "and are older than",
+          older_than, "days."
+        )
+      )
+      return(invisible(NULL))
+    }
+  }
+  message(
+    paste0(
+      "The following ", length(files_del)," file(s), matching the search ",
+      "criteria, were found in\n '", cache_dir, "':\n\n  ",
+      paste0(
+        sub(paste0(cache_dir, ".*/"), "", files_del), collapse = "\n  "
+      )
     )
   )
   return(invisible(NULL))
