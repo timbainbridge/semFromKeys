@@ -1,9 +1,9 @@
 #' Runs an SEM path model based on CFA model outputs
 #'
-#' `sem.path` runs latent variable structural equation models in lavaan.
+#' `sem.path()` runs latent variable structural equation models in lavaan.
 #' The function takes lists of fitted CFA lavaan model objects
-#' for the measurement models and lavaan code for the structural model and runs
-#' uses these to create the model code and run the model.
+#' for the measurement models and lavaan code for the structural model and uses
+#' these to create the model and estimate parameter values.
 #'
 #' @inheritParams sem.check
 #' @param path
@@ -39,25 +39,25 @@
 #' optionally, 'extra' lavaan code.
 #' The function uses Rosseel and Loh's (2022) "Structure-After-Measurement"
 #' (SAM) procedure to control for interpretational confounding.
-#' Specifically, `sem.path` uses the local SAM method not the global SAM method
+#' Specifically, `sem.path()` uses the local SAM method not the global SAM method
 #' because Rosseel and Loh (2022) "recommend local SAM over global SAM whenever
 #' possible." (p. 21 of the pre-print version).
 #'
-#' Like lavaan, `sem.path` models assume independent variables in the structural
+#' Like lavaan, `sem.path()` models assume independent variables in the structural
 #' model should be allowed to correlate by default but extends the treatment to
 #' single-item variables. As a corollary, if you do not want any combination of
 #' independent variables to correlate freely, you will have to specify that in
 #' 'extra' (see examples).
 #'
-#' The model relies on [sem.check] for the back-end of running the models.
+#' The model relies on [sem.check()] for the back-end of running the models.
 #' This enables saving inputs and outputs from model runs (with
 #' `save_out = TRUE`) and checking to see if anything has changed from prior
 #' runs before running again (with `check = TRUE`).
 #' The functionality was included for a number of very slow models or a lot of
 #' faster models, such that time spent rerunning them would be onerous.
-#' Given `sem.path` runs a single model at a time, it is unlikely to be
+#' Given `sem.path()` runs a single model at a time, it is unlikely to be
 #' necessary except for extremely complex models.
-#' For further details on how this works, see the [sem.check] function
+#' For further details on how this works, see the [sem.check()] function
 #' documentation.
 #'
 #' Note that latent variables that are included in a measurement model that are
@@ -65,12 +65,11 @@
 #' even if explicitly freed in the code. In most cases, you would not want such
 #' variables. However, if you include a bi-factor model, group variables that
 #' are not part of the structural path model will be assumed to be unrelated to
-#' other structural variables. Similarly, if you are attempting to follow Hayes
+#' other structural variables, so `sem.path()` cannot work with bi-factor models
+#' in its current form. Similarly, if you are attempting to follow Hayes
 #' (2021) recommendations for incremental validity, then there is no way to
 #' force the focal variable to correlate with the outcome using SAM and, by
-#' extension, `sem.path`.
-#' Therefore, `sem.path` should *NOT* be used with bi-factor models or to test
-#' for incremental validity using Hayes (2021) method.
+#' extension, `sem.path()`. In this case, [r2.change()] should be used instead.
 #'
 #' Finally, the function also does not currently work correctly with ESEM.
 #' The latest lavaan version (0.7-2 at time of writing) and earlier incorrectly
@@ -78,11 +77,11 @@
 #' In the future, the function may change to allow users to select
 #' `sem_method = "global"` or to select "global" dynamically when an ESEM is
 #' included but neither of these is currently implemented, so you should also
-#' *NOT* include ESEM in `sem.path` models.
+#' *NOT* include ESEM in `sem.path()` models.
 #'
 #' @inheritSection esem.from.keys Interpretational Confounding
 #'
-#' @seealso [lavaan::sam], [sem.check]
+#' @seealso [lavaan::sam()], [sem.check()], [r2.change()]
 #'
 #' @importFrom stringr str_split
 #' @export
