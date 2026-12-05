@@ -473,7 +473,13 @@ cache.search <- function(name = NULL, older_than = NULL) {
       )
     ]
   }
-  if (is.null(older_than)) {
+  if (is.null(older_than) & is.null(name)) {
+    files_show <- files
+    if (length(files_show) == 0) {
+      message("There are no 'semFromKeys' files in the cache directory.")
+      return(invisible(NULL))
+    }
+  } else if (is.null(older_than)) {
     files_show <- files_name
     if (length(files_show) == 0) {
       message("No files in the cache directory match ", name, ".")
@@ -501,10 +507,10 @@ cache.search <- function(name = NULL, older_than = NULL) {
   }
   message(
     paste0(
-      "The following ", length(files_del)," file(s), matching the search ",
+      "The following ", length(files_show)," file(s), matching the search ",
       "criteria, were found in\n '", cache_dir, "':\n\n  ",
       paste0(
-        sub(paste0(cache_dir, ".*/"), "", files_del), collapse = "\n  "
+        sub(paste0(cache_dir, ".*/"), "", files_show), collapse = "\n  "
       )
     )
   )
