@@ -28,7 +28,7 @@ test_that(
 test_that(
   "'cache.search' works",
   {
-    cache_dir <- cache.setup("test/testthat/cache")
+    cache_dir <- cache.setup("tests/testthat/cache")
     name <- "cfa"
     cfa_fit <- cfa.from.keys(
       keys, BFIGritHope, fit_save = TRUE, fit_measures = "CFI",
@@ -37,5 +37,6 @@ test_that(
     expect_message(
       cache.search(), "conf.*fit.*fit.*hash.*mod.*par.rds.*params"
     )
+    cache.clean(0)
   }
 )
