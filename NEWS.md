@@ -3,6 +3,7 @@
 * Items included as single item X or Z variables in `r2.change()` are now correctly correlated with all other X and Z variables.
 * Confidence interval levels can now be adjusted in structural models with the `conf_level` argument.
 * Specification of `est` now allows different estimators for models with and without ordinal variables (principally for `r2.change()`).
+* Cache can now be searched with the new `cache.search()` function.
 * Code in 'extra' in `cfa.from.keys()` no longer occasionally causes the function to fail with an obtuse error.
 * Code in 'extra' longer than 1 line is now correctly added to model code in `r2.change()`.
 * Code in 'extra' in `r2.change` including variables that are not in the model is now excluded with a warning instead of causing an error.
