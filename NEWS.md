@@ -8,6 +8,7 @@
 * Code in 'extra' in `r2.change` including variables that are not in the model is now excluded with a warning instead of causing an error.
 * Correlated residuals are now excluded from structural output for `r2.change()`.
 * Legacy saved parameter estimate objects are now found by both `check.cache()` and `sem.check()`, instead of just `check.cache()`, avoiding an error.
+* `cache.setup()` and `cache.clean()` are now included in the same help file.
 * The `sem.path()` title is now correct.
 
 # semFromKeys 0.6.0
