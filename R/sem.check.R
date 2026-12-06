@@ -719,7 +719,18 @@ sem.check <- function(
               }
             },
             error = function(e) message("Error in '", n_mod, "':"),
-            warning = function(w) message("Warning in '", n_mod, "':")
+            warning = function(w) {
+              if (
+                grepl(
+                  "browne.residual.nt.model.*nonlinear equality",
+                  conditionMessage(w)
+                )
+              ) {
+                invokeRestart("muffleWarning")
+              } else {
+                message("Warning in '", n_mod, "':")
+              }
+            }
           )
         }
       },
