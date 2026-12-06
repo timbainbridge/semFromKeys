@@ -61,15 +61,16 @@
 #' documentation.
 #'
 #' Note that latent variables that are included in a measurement model that are
-#' not part of a regression path are assumed (by lavaan) to be unrelated,
-#' even if explicitly freed in the code. In most cases, you would not want such
-#' variables. However, if you include a bi-factor model, group variables that
-#' are not part of the structural path model will be assumed to be unrelated to
-#' other structural variables, so `sem.path()` cannot work with bi-factor models
-#' in its current form. Similarly, if you are attempting to follow Hayes
-#' (2021) recommendations for incremental validity, then there is no way to
-#' force the focal variable to correlate with the outcome using SAM and, by
-#' extension, `sem.path()`. In this case, [r2.change()] should be used instead.
+#' not part of a regression path are assumed (by [lavaan::sam()]) to be
+#' unrelated, even if explicitly freed in the code.
+#' In most cases, you would not want such variables; however, if you include a
+#' bi-factor model, group variables that are not part of the structural path
+#' model will be assumed to be unrelated to other structural variables,
+#' so `sem.path()` cannot work with bi-factor models in its current form.
+#' Similarly, if you are attempting to follow Hayes (2021) recommendations for
+#' incremental validity, then there is no way to force the focal variable to
+#' correlate with the outcome using SAM and, by extension, `sem.path()`.
+#' In this case, [r2.change()] should be used instead.
 #'
 #' Finally, the function also does not currently work correctly with ESEM.
 #' The latest lavaan version (0.7-2 at time of writing) and earlier incorrectly
