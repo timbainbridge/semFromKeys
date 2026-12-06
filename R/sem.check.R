@@ -105,9 +105,13 @@
 #' Selecting `save_out = TRUE` enables the function to not rerun models next
 #' time if `check = TRUE` and nothing has changed in the meantime.
 #' @param use_sam
-#' Logical.
-#' If `TRUE`, the [lavaan::sam] function is used for model estimation.
-#' If `FALSE`, the [lavaan::sem] function is not used for model estimation.
+#' Logical, either length 1 or the same length as `mods`.
+#' If `TRUE`, the [lavaan::sam()] function is used for model estimation instead
+#' of the standard [lavaan::sem()].
+#' If `FALSE`, the standard [lavaan::sem()] function is used for model
+#' estimation.
+#' If a vector, then models corresponding with `TRUE` will use [lavaan::sam()]
+#' and models correponding with `FALSE` will use [lavaan::sem()].
 #' @param seed
 #' Numeric.
 #' Sets a seed for bootstrap sampling (used in [r2.change]).
@@ -270,7 +274,15 @@ sem.check <- function(
     stop("'std.lv' is not logical. It should be 'TRUE' or 'FALSE'.")
   }
   if (!is.logical(use_sam)) {
-    stop("'use_sam' is not logical. It should be 'TRUE' or 'FALSE'.")
+    stop(
+      paste(
+        "'use_sam' is not logical. It should be 'TRUE', 'FALSE', or a vector",
+        "of TRUE and FALSE the same length as the number of models being run."
+      )
+    )
+  }
+  if (length(use_sam) == 1) {
+    use_sam <- rep(use_sam, length(mods))
   }
   if (!is.numeric(conf_level) | conf_level <= 0 | conf_level >= 1) {
     stop("'conf_level' must be numeric between 0 and 1.")
@@ -495,7 +507,7 @@ sem.check <- function(
   fit <- with_options(
     list(warn = 1),
     mapply(
-      function(m1, d1, n_mod, mods1, ft, n, ord_k) {
+      function(m1, d1, n_mod, mods1, ft, n, ord_k, sam0) {
         if (d1 & m1 & ft & param_test) {
           fit0[[n_mod]]
         } else {
@@ -513,7 +525,7 @@ sem.check <- function(
           withCallingHandlers(
             {
               if (is.null(target)) {
-                if (!use_sam) {
+                if (!sam0) {
                   if (is.na(ord_k[1])) {
                     if (est_c == "default") {
                       sem(
@@ -599,7 +611,7 @@ sem.check <- function(
                   }
                 }
               } else {
-                if (!use_sam) {
+                if (!sam0) {
                   if (is.na(ord_k[1])) {
                     if (est_c == "default") {
                       sem(
@@ -697,8 +709,8 @@ sem.check <- function(
                     sam(
                       model   = mods1,
                       data    = data[c(keys_s[[n_mod]], unlist(keys_e))],
-                      mm_args = list(estimator = est),
-                      struc_args = list(estimator = est),
+                      mm_args = list(estimator = est_c),
+                      struc_args = list(estimator = est_c),
                       # Local method sets factor covariances equal
                       # (lavaan v0.7-2).
                       # Likely a bug.
@@ -741,6 +753,7 @@ sem.check <- function(
       ft = fit_type,
       n = seq_along(mods),
       ord_k = ordered_key,
+      sam0 = use_sam,
       SIMPLIFY = FALSE
     )
   )

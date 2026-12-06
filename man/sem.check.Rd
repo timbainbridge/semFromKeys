@@ -141,9 +141,13 @@ If \code{FALSE}, nothing is saved.
 Selecting \code{save_out = TRUE} enables the function to not rerun models next
 time if \code{check = TRUE} and nothing has changed in the meantime.}
 
-\item{use_sam}{Logical.
-If \code{TRUE}, the \link[lavaan:sam]{lavaan::sam} function is used for model estimation.
-If \code{FALSE}, the \link[lavaan:sem]{lavaan::sem} function is not used for model estimation.}
+\item{use_sam}{Logical, either length 1 or the same length as \code{mods}.
+If \code{TRUE}, the \code{\link[lavaan:sam]{lavaan::sam()}} function is used for model estimation instead
+of the standard \code{\link[lavaan:sem]{lavaan::sem()}}.
+If \code{FALSE}, the standard \code{\link[lavaan:sem]{lavaan::sem()}} function is used for model
+estimation.
+If a vector, then models corresponding with \code{TRUE} will use \code{\link[lavaan:sam]{lavaan::sam()}}
+and models correponding with \code{FALSE} will use \code{\link[lavaan:sem]{lavaan::sem()}}.}
 
 \item{seed}{Numeric.
 Sets a seed for bootstrap sampling (used in \link{r2.change}).
