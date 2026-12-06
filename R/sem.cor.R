@@ -394,9 +394,11 @@ sem.cor <- function(
           FUN = function(p, xn) {
             x <- p[["x0"]]
             y <- p[["y0"]]
-            x1 <- x[x$se != 0 & x$op == "=~", ]
+            x1 <-
+              x[x$se != 0 & (x$op == "=~" | (x$op == "~~" & x$lhs != x$rhs)), ]
             x2 <- x[x$se == 0 & x$op != "~1", ]
-            y1 <- y[y$se != 0 & y$op == "=~", ]
+            y1 <-
+              y[y$se != 0 & (y$op == "=~" | (y$op == "~~" & y$lhs != y$rhs)), ]
             y2 <- y[y$se == 0 & y$op != "~1", ]
             xfn <- unique(x$lhs[x$op == "=~"])
             yfn <- unique(y$lhs[y$op == "=~"])
@@ -608,7 +610,8 @@ sem.cor <- function(
       y = par_y, ns = nagy_sel[names(fit_y)], yn = names(par_y),
       SIMPLIFY = FALSE,
       FUN = function(y, ns, yn) {
-        y1 <- y[y$se != 0 & y$op == "=~", ]
+        y1 <-
+          y[y$se != 0 & (y$op == "=~" | (y$op == "~~" & y$lhs != y$rhs)), ]
         y2 <- y[y$se == 0 & y$op != "~1", ]
         yfn <- unique(y$lhs[y$op == "=~"])
         if (ns) {

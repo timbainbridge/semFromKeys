@@ -837,7 +837,7 @@ test_that(
     )
     # nagy = FALSE
     cors <- sem.cor(BFIGritHope, fit_y, nagy = FALSE)
-    pars <- parameterEstimates(cors$fit[[1]])
+    pars <- parameterEstimates(cors$fit[[1]], remove_step1 = FALSE)
     expect_equal(
       sum(
         pars$lhs == keys[[3]][1] & pars$op == "~~" & pars$rhs == keys[[3]][2]
