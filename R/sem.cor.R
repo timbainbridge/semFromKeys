@@ -335,7 +335,7 @@ sem.cor <- function(
             "' includes more than one latent variable.\n   ",
             "Measurement models with more than one latent variable are not ",
             "currently supported in 'sem.cor' with 'nagy = TRUE'.\n   ",
-            "Models including these variables have been switched to Burt's ",
+            "Models including these variables have been switched to the SAM",
             "method."
           )
         )
@@ -348,7 +348,7 @@ sem.cor <- function(
               paste(nm, collapse = "' and '"),
               "' includes fewer than three items.\n   ",
               "This is not supported with 'nagy = TRUE'.\n   ",
-              "Model including these variables have been switched to Burt's ",
+              "Model including these variables have been switched to the SAM",
               "method."
             )
           )
@@ -394,16 +394,18 @@ sem.cor <- function(
           FUN = function(p, xn) {
             x <- p[["x0"]]
             y <- p[["y0"]]
-            x1 <- x[x$op == "~~" | x$op == "=~", ]
-            y1 <- y[y$op == "~~" | y$op == "=~", ]
-            xfn <- unique(x1$lhs[x1$op == "=~"])
-            yfn <- unique(y1$lhs[y1$op == "=~"])
-            key_x <- unique(x1$rhs[x1$op == "=~"])
-            key_y <- unique(y1$rhs[y1$op == "=~"])
+            x1 <- x[x$se != 0 & x$op == "=~", ]
+            x2 <- x[x$se == 0 & x$op != "~1", ]
+            y1 <- y[y$se != 0 & y$op == "=~", ]
+            y2 <- y[y$se == 0 & y$op != "~1", ]
+            xfn <- unique(x$lhs[x$op == "=~"])
+            yfn <- unique(y$lhs[y$op == "=~"])
+            key_x <- unique(x$rhs[x$op == "=~"])
+            key_y <- unique(y$rhs[y$op == "=~"])
             key0 <- unique(c(key_y, key_x))
             ns <- sum(nagy_sel[c(xn, yn)]) == 2
             # Any shared items?
-            i <- x1$lhs[x1$lhs %in% y1$lhs]
+            i <- unique(x$lhs[x$lhs %in% y$lhs])
             if (length(i) != 0) {
               if (ns) {
                 stop(
@@ -449,19 +451,24 @@ sem.cor <- function(
                   paste(i, collapse = "; ")
                 )
               )
-              # Unfix residual variance for shared items
-              for (j in i) {
-                x1 <- x1[!(x1$lhs == j & x1$op == "~~" & x1$rhs == j), ]
-                y1 <- y1[!(y1$lhs == j & y1$op == "~~" & y1$rhs == j), ]
-              }
+              # # Unfix residual variance for shared items
+              # for (j in i) {
+              #   x1 <- x1[!(x1$lhs == j & x1$op == "~~" & x1$rhs == j), ]
+              #   y1 <- y1[!(y1$lhs == j & y1$op == "~~" & y1$rhs == j), ]
+              # }
             }
             if (!ns) {
               mod0 <- paste0(
-                # CFA1
-                paste(x1$lhs, x1$op, x1$est, "*", x1$rhs, collapse = "\n"),
-                "\n",
-                # CFA2
-                paste(y1$lhs, y1$op, y1$est, "*", y1$rhs, collapse = "\n"),
+                c(
+                  # CFA1
+                  paste(x1$lhs, x1$op, x1$rhs, collapse = "\n"),
+                  paste(
+                    x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n"
+                  ),
+                  # CFA2
+                  paste(y1$lhs, y1$op, y1$rhs, collapse = "\n"),
+                  paste(y2$lhs, y2$op, y2$est, "*", y2$rhs, collapse = "\n")
+                ),
                 collapse = "\n"
               )
               return(
@@ -471,14 +478,14 @@ sem.cor <- function(
                 )
               )
             } else {
-              x1l <- x1[x1$op == "=~", ]
-              y1l <- y1[y1$op == "=~", ]
-              x1u <- x1[x1$op == "~~" & x1$lhs != xn & x1$lhs == x1$rhs, ]
-              y1u <- y1[y1$op == "~~" & y1$lhs != yn & y1$lhs == y1$rhs, ]
-              x1v <- x1[x1$lhs == x1$rhs & x1$lhs == xn, ]
-              y1v <- y1[y1$lhs == y1$rhs & y1$lhs == yn, ]
-              x1e <- x1[x1$op == "~~" & x1$lhs != x1$rhs, ]
-              y1e <- y1[y1$op == "~~" & y1$lhs != y1$rhs, ]
+              x1l <- x[x$op == "=~", ]
+              y1l <- y[y$op == "=~", ]
+              x1u <- x[x$op == "~~" & x$lhs != xn & x$lhs == x$rhs, ]
+              y1u <- y[y$op == "~~" & y$lhs != yn & y$lhs == y$rhs, ]
+              x1v <- x[x$lhs == x$rhs & x$lhs == xn, ]
+              y1v <- y[y$lhs == y$rhs & y$lhs == yn, ]
+              x1e <- x[x$op == "~~" & x$lhs != x$rhs, ]
+              y1e <- y[y$op == "~~" & y$lhs != y$rhs, ]
               mod0 <- paste0(
                 # CFA1
                 paste0(
@@ -601,16 +608,17 @@ sem.cor <- function(
       y = par_y, ns = nagy_sel[names(fit_y)], yn = names(par_y),
       SIMPLIFY = FALSE,
       FUN = function(y, ns, yn) {
-        y1 <- y[y$op == "=~" | (y$op == "~~" & y$lhs == y$rhs), ]
-        yfn <- unique(y1$lhs[y1$op == "=~"])
+        y1 <- y[y$se != 0 & y$op == "=~", ]
+        y2 <- y[y$se == 0 & y$op != "~1", ]
+        yfn <- unique(y$lhs[y$op == "=~"])
         if (ns) {
-          y1l <- y1[y1$op == "=~", ]
-          y1u <- y1[y1$op == "~~" & y1$lhs != yn, ]
-          y1v <- y1[y1$lhs == y1$rhs & y1$lhs == yn, ]
-          y1e <- y1[y1$op == "~~" & y1$lhs != y1$rhs, ]
+          y1l <- y[y$op == "=~", ]
+          y1u <- y[y$op == "~~" & y$lhs != yn, ]
+          y1v <- y[y$lhs == y$rhs & y$lhs == yn, ]
+          y1e <- y[y$op == "~~" & y$lhs != y$rhs, ]
           key_y <- unique(y1$rhs[y1$op == "=~"])
         }
-        item_overlap <- items[items %in% y1$rhs]
+        item_overlap <- items[items %in% y$rhs]
         if (length(item_overlap) > 0) {
           stop(
             paste0(
@@ -643,10 +651,12 @@ sem.cor <- function(
             key0 <- c(y$rhs[y$op == "=~" & !y$rhs %in% unlist(yfn)], i)
             if (!ns) {
               mod0 <- paste0(
-                # CFA
-                paste(y1$lhs, y1$op, y1$est, "*", y1$rhs, collapse = "\n"),
-                "\n",
-                paste0(i_l, " =~ ", i_r, i),
+                c(
+                  # CFA
+                  paste(y1$lhs, y1$op, y1$rhs, collapse = "\n"),
+                  paste(y2$lhs, y2$op, y2$est, "*", y2$rhs, collapse = "\n"),
+                  paste0(i_l, " =~ ", i_r, i)
+                ),
                 collapse = "\n"
               )
             } else {
@@ -753,7 +763,8 @@ sem.cor <- function(
     check = check,
     save_out = save_out,
     std.lv = TRUE,
-    ordered = NULL
+    ordered = NULL,
+    use_sam = !ns
   )
   extract <- c("est.std", "ci.lower", "ci.upper", "pvalue")
   if (!is.null(fit_x) | (length(fit_y) > 1 & is.null(items))) {
@@ -798,7 +809,16 @@ sem.cor <- function(
                 function(y) {
                   sel <- (ext$lhs == x & ext$rhs == y) |
                     (ext$lhs == y & ext$rhs == x)
-                  ext[[ext_n]][sel]
+                  # Multi-factor measurement models end up in multiple
+                  # correlation models and are repeated.
+                  # Given the methods used these will differ by rounding errors
+                  # (or not at all).
+                  # Take the average in such cases.
+                  if (length(sel) > 1) {
+                    mean(ext[[ext_n]][sel])
+                  } else {
+                    ext[[ext_n]][sel]
+                  }
                 }
               )
             }
@@ -819,7 +839,16 @@ sem.cor <- function(
                 function(x) {
                   sel <- (ext$lhs == x & ext$rhs == y) |
                     (ext$lhs == y & ext$rhs == x)
-                  ext[[ext_n]][sel]
+                  # Multi-factor measurement models end up in multiple
+                  # correlation models and are repeated.
+                  # Given the methods used these will differ by rounding errors
+                  # (or not at all).
+                  # Take the average in such cases.
+                  if (length(sel) > 1) {
+                    mean(ext[[ext_n]][sel])
+                  } else {
+                    ext[[ext_n]][sel]
+                  }
                 }
               )
             }
