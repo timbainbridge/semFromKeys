@@ -10,6 +10,7 @@
 * Correlated residuals are now excluded from structural output for `r2.change()`.
 * Legacy saved parameter estimate objects are now found by both `check.cache()` and `sem.check()`, instead of just `check.cache()`, avoiding an error.
 * `cache.setup()` and `cache.clean()` are now included in the same help file.
+* Suppressed the warning, "Browne's test is not available (yet) when non-linear equality constraints are involved", that occurred for all models with standard options in `sem.cor()` that was not useful to `semFromKeys` users.
 * The `sem.path()` title is now correct.
 
 # semFromKeys 0.6.0
