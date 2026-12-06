@@ -265,7 +265,7 @@
 #'   extra = c("hope_a_1 ~~ hope_a_2", "hope_p_1 ~~ hope_p_2")
 #' )
 #' # Examine results
-#' summary(esam_fit$fit$grit_c)  # Standard lavaan summary
+#' summary(esam_fit$fit$hope_a)  # Standard lavaan summary
 #' esam_fit$r2                   # R-squareds
 #' esam_fit$b                    # Betas
 #'
@@ -278,7 +278,7 @@
 #'   efa_fit$fit, cfa_fit$fit, data = BFIGritHope, fit_save = FALSE
 #' )
 #' # Examine results
-#' summary(esem_fit$fit$grit_c)  # Standard lavaan summary
+#' summary(esem_fit$fit$hope_a)  # Standard lavaan summary
 #' esem_fit$r2                   # R-squareds
 #' esem_fit$b                    # Betas
 
