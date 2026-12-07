@@ -207,7 +207,8 @@ sem.cor <- function(
         "Point estimates should be identical but standard errors, confidence",
         "intervals, and p-values will be slightly different but improved."
       ),
-      .frequency = "once"
+      .frequency = "once",
+      .frequency_id = "SAM_adopted"
     )
   }
   if (nagy) {
@@ -220,7 +221,8 @@ sem.cor <- function(
         "update.",
         "The change will not be made before 31-03-2027."
       ),
-      .frequency = "once"
+      .frequency = "once",
+      .frequency_id = "Nagy_F_change"
     )
   }
   # Single model instead of list.
