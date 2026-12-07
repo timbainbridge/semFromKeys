@@ -369,21 +369,24 @@ sem.cor <- function(
             "' includes more than one latent variable.\n   ",
             "Measurement models with more than one latent variable are not ",
             "currently supported in 'sem.cor' with 'nagy = TRUE'.\n   ",
-            "Models including these variables have been switched to the SAM",
+            "Models including these variables have been switched to the SAM ",
             "method."
           )
         )
       } else {
         if (nrow(par[par$op == "=~", ]) < 3) {
           nagy_sel[par_n] <- FALSE
-          warning(
-            paste0(
-              " The '", sel, "' model including '",
-              paste(nm, collapse = "' and '"),
-              "' includes fewer than three items.\n   ",
-              "This is not supported with 'nagy = TRUE'.\n   ",
-              "Model including these variables have been switched to the SAM",
-              "method."
+          withr::with_options(
+            warn = 1,
+            warning(
+              paste0(
+                " The '", sel, "' model including '",
+                paste(nm, collapse = "' and '"),
+                "' includes fewer than three items.\n   ",
+                "This is not supported with 'nagy = TRUE'.\n   ",
+                "Model including these variables have been switched to the "
+                "SAM method."
+              )
             )
           )
         }
