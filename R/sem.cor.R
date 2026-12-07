@@ -377,7 +377,7 @@ sem.cor <- function(
         if (nrow(par[par$op == "=~", ]) < 3) {
           nagy_sel[par_n] <- FALSE
           withr::with_options(
-            warn = 1,
+            list(warn = 1),
             warning(
               paste0(
                 " The '", sel, "' model including '",
