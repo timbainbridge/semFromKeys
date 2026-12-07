@@ -569,26 +569,21 @@ r2.change <- function(
         paste(ex, collapse = "\n"), "\n",
         paste(Y, "~", paste(Z, collapse = " + "), "+", X)
       )
-    }
+    # }
   }
 
-  if (progress) message("Running baseline models")
-  # base_m <- mm(
-  #   data1, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
-  #   ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
-  #   progress = progress, miss = miss, est = est, ordered = ordered,
-  #   name = name, boot_n = 0, check = check, save_out = save_out
-  # )
   mods_c <- paste(
-    mapply(
-      kc = keys_c, kcn = names(keys_c),
-      FUN = function(kc, kcn) paste(kcn, "=~", paste(kc, collapse = " + "))
+    c(
+      mapply(
+        kc = keys_c, kcn = names(keys_c),
+        FUN = function(kc, kcn) paste(kcn, "=~", paste(kc, collapse = " + "))
+      ),
+      mod_extra_c
     ),
-    mod_extra_c,
     collapse = "\n"
   )
   mods_b <- paste(
-    paste(
+    c(
       mapply(
         kg = keys_g, kb = keys_b, kgn = names(keys_g),
         FUN = function(kg, kb, kgn) {
@@ -611,10 +606,9 @@ r2.change <- function(
           )
         }
       ),
-      collapse = "\n"
+      mod_extra_b
     ),
-    mod_extra_b,
-    collpse = "\n"
+    collpse = ""
   )
   mods_i <- sapply(items, function(i) paste0(i, "_l =~ ", i))
   base_m <- as.list(
@@ -636,6 +630,13 @@ r2.change <- function(
   )
   names(base_m) <- c("full", "reduced")
   ks <- stats::setNames(rep(list(keys_s), 2), names(base_m))
+  if (progress) message("Running baseline models")
+  # base_m <- mm(
+  #   data1, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
+  #   ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
+  #   progress = progress, miss = miss, est = est, ordered = ordered,
+  #   name = name, boot_n = 0, check = check, save_out = save_out
+  # )
   base_f <- sem.check(
     base_m, data1, keys_s = ks,
     fit_save = fit_save, fit_measures = fit_measures,
