@@ -204,7 +204,7 @@ sem.cor <- function(
       paste(
         "'sem.cor' uses the SAM method when 'nagy = FALSE' instead of Burt's",
         "method as of version 0.6.0.9013 (0.6.1 on CRAN).",
-        "Point estimates should be identical but standard errors, confidence",
+        "\nPoint estimates should be identical but standard errors, confidence",
         "intervals, and p-values will be slightly different but improved."
       ),
       .frequency = "once",
@@ -216,10 +216,10 @@ sem.cor <- function(
       paste(
         "Future versions of 'semFromKeys' may change the default method from",
         "'nagy = TRUE' to 'nagy = FALSE'.",
-        "If you wish to use Nagy's method, please set 'nagy = TRUE' for all",
+        "\nIf you wish to use Nagy's method, please set 'nagy = TRUE' for all",
         "'sem.cor()' calls to avoid the method changing unexpectedly after an",
         "update.",
-        "The change will not be made before 31-03-2027."
+        "\nThe change will not be made before 31-03-2027."
       ),
       .frequency = "once",
       .frequency_id = "Nagy_F_change"
@@ -433,10 +433,10 @@ sem.cor <- function(
             y <- p[["y0"]]
             x1 <-
               x[x$se != 0 & (x$op == "=~" | (x$op == "~~" & x$lhs != x$rhs)), ]
-            x2 <- x[x$se == 0 & x$op != "~1", ]
+            x2 <- x[x$se == 0 & x$op != "~1" & x$lhs != x$rhs, ]
             y1 <-
               y[y$se != 0 & (y$op == "=~" | (y$op == "~~" & y$lhs != y$rhs)), ]
-            y2 <- y[y$se == 0 & y$op != "~1", ]
+            y2 <- y[y$se == 0 & y$op != "~1" & y$lhs != y$rhs, ]
             xfn <- unique(x$lhs[x$op == "=~"])
             yfn <- unique(y$lhs[y$op == "=~"])
             key_x <- unique(x$rhs[x$op == "=~"])
@@ -490,23 +490,20 @@ sem.cor <- function(
                   paste(i, collapse = "; ")
                 )
               )
-              # # Unfix residual variance for shared items
-              # for (j in i) {
-              #   x1 <- x1[!(x1$lhs == j & x1$op == "~~" & x1$rhs == j), ]
-              #   y1 <- y1[!(y1$lhs == j & y1$op == "~~" & y1$rhs == j), ]
-              # }
             }
             if (!ns) {
               mod0 <- paste0(
                 c(
                   # CFA1
                   paste(x1$lhs, x1$op, x1$rhs, collapse = "\n"),
-                  paste(
-                    x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n"
-                  ),
+                  if (nrow(x2) > 0) {
+                    paste(x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n")
+                  },
                   # CFA2
                   paste(y1$lhs, y1$op, y1$rhs, collapse = "\n"),
-                  paste(y2$lhs, y2$op, y2$est, "*", y2$rhs, collapse = "\n")
+                  if (nrow(y2) > 0) {
+                    paste(y2$lhs, y2$op, y2$est, "*", y2$rhs, collapse = "\n")
+                  }
                 ),
                 collapse = "\n"
               )
