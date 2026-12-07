@@ -1,6 +1,8 @@
 # semFromKeys (development version)
 
 * Items included as single item X or Z variables in `r2.change()` are now correctly correlated with all other X and Z variables.
+* `sem.cor()` now uses Local SAM instead of Burt's method when `nagy = FALSE`, resulting in unbiased standard errors, confidence intervals, and p-values. Users will be warned of the change once per session when running `sem.cor()` with `nagy = FALSE`.
+* A warning has been added to `sem.cor()` when `nagy = TRUE`, letting users know that the default will change to `nagy = FALSE` not before 31-03-2027.
 * Confidence interval levels can now be adjusted in structural models with the `conf_level` argument.
 * Specification of `est` now allows different estimators for models with and without ordinal variables (principally for `r2.change()`).
 * Cache can now be searched with the new `cache.search()` function.
