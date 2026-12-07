@@ -481,7 +481,7 @@ r2.change <- function(
     data, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
     ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
     progress = progress, miss = miss, est = est, ordered = ordered,
-    name = name, boot_n = 0, check = check, save_out = save_out
+    name = name, check = check, save_out = save_out
   ) {
     # At least one CFA measurement model
     if (length(keys_c) > 0) {
@@ -492,12 +492,10 @@ r2.change <- function(
           name = paste0(name, "_c"), check = check, save_out = save_out
         )
       )
-      if (boot_n > 0) {
-        pc <- sapply(
-          cfa_fit$fit, function(x) lavInspect(x, what = "post.check")
-        )
-        if (sum(!pc) > 0) return(FALSE)
-      }
+      pc <- sapply(
+        cfa_fit$fit, function(x) lavInspect(x, what = "post.check")
+      )
+      if (sum(!pc) > 0) return(FALSE)
     }
     # At least one bifactor model
     if (length(keys_g) > 0) {
@@ -508,12 +506,10 @@ r2.change <- function(
           name = paste0(name, "_b"), check = check, save_out = save_out
         )
       )
-      if (boot_n > 0) {
-        pc <- sapply(
-          bif_fit$fit, function(x) lavInspect(x, what = "post.check")
-        )
-        if (sum(!pc) > 0) return(FALSE)
-      }
+      pc <- sapply(
+        bif_fit$fit, function(x) lavInspect(x, what = "post.check")
+      )
+      if (sum(!pc) > 0) return(FALSE)
     }
     if (!is.null(keys_c)) {
       mods_c <- sapply(
@@ -550,22 +546,22 @@ r2.change <- function(
     } else {
       mods_i <- NULL
     }
-    if (boot_n == 0) {
-      mods <- as.list(
-        paste0(
-          paste(mods_c, collapse = "\n"), "\n",
-          paste(mods_b, collapse = "\n"), "\n",
-          paste(mods_i, collapse = "\n"), "\n",
-          paste(ex, collapse = "\n"), "\n",
-          c(
-            paste(Y, "~", paste(Z, collapse = " + "), "+", X),
-            paste0(Y, " ~ ", paste(Z, collapse = " + "), "\n", Y, " ~~ ", X)
-          )
-        )
-      )
-      names(mods) <- c("full", "reduced")
-      return(mods)
-    } else {
+    # if (boot_n == 0) {
+    #   mods <- as.list(
+    #     paste0(
+    #       paste(mods_c, collapse = "\n"), "\n",
+    #       paste(mods_b, collapse = "\n"), "\n",
+    #       paste(mods_i, collapse = "\n"), "\n",
+    #       paste(ex, collapse = "\n"), "\n",
+    #       c(
+    #         paste(Y, "~", paste(Z, collapse = " + "), "+", X),
+    #         paste0(Y, " ~ ", paste(Z, collapse = " + "), "\n", Y, " ~~ ", X)
+    #       )
+    #     )
+    #   )
+    #   names(mods) <- c("full", "reduced")
+    #   return(mods)
+    # } else {
       paste0(
         paste(mods_c, collapse = "\n"), "\n",
         paste(mods_b, collapse = "\n"), "\n",
@@ -577,25 +573,81 @@ r2.change <- function(
   }
 
   if (progress) message("Running baseline models")
-  base_m <- mm(
-    data1, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
-    ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
-    progress = progress, miss = miss, est = est, ordered = ordered,
-    name = name, boot_n = 0, check = check, save_out = save_out
+  # base_m <- mm(
+  #   data1, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
+  #   ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
+  #   progress = progress, miss = miss, est = est, ordered = ordered,
+  #   name = name, boot_n = 0, check = check, save_out = save_out
+  # )
+  mods_c <- paste(
+    mapply(
+      kc = keys_c, kcn = names(keys_c),
+      FUN = function(kc, kcn) paste(kcn, "=~", paste(kc, collapse = " + "))
+    ),
+    mod_extra_c,
+    collapse = "\n"
   )
+  mods_b <- paste(
+    paste(
+      mapply(
+        kg = keys_g, kb = keys_b, kgn = names(keys_g),
+        FUN = function(kg, kb, kgn) {
+          k <- keys[kb]
+          c(
+            paste(kgn, "=~", paste(kg, collapse = " + ")),
+            sapply(
+              kb,
+              function(b) paste(b, "=~", paste(k[[b]], collapse = " + "))
+            ),
+            paste(kgn, "~~", paste("0 *", kb, collapse = " + ")),
+            if (length(kb) > 1) {
+              sapply(
+                seq_along(kb[-1]),
+                function(j) {
+                  paste(kb[j], "~~", paste("0 *", kb[-(1:j)], collapse = " + "))
+                }
+              )
+            }
+          )
+        }
+      ),
+      collapse = "\n"
+    ),
+    mod_extra_b,
+    collpse = "\n"
+  )
+  mods_i <- sapply(items, function(i) paste0(i, "_l =~ ", i))
+  base_m <- as.list(
+    paste0(
+      if (!is.null(keys_c)) {paste(paste(mods_c, collapse = "\n"), "\n")},
+      if (!is.null(keys_g)) {
+        paste0(
+          paste(mods_b, collapse = "\n"), "\n",
+          paste(Y, "~~", paste(unlist(keys_b), collapse = " + ")), "\n"
+        )
+      },
+      if (length(items) >= 1) {paste0(paste(mods_i, collapse = "\n"), "\n")},
+      paste(mod_extra_gen, collapse = "\n"), "\n",
+      c(
+        paste(Y, "~", paste(Z, collapse = " + "), "+", X),
+        paste0(Y, " ~ ", paste(Z, collapse = " + "), "\n", Y, " ~~ ", X)
+      )
+    )
+  )
+  names(base_m) <- c("full", "reduced")
   ks <- stats::setNames(rep(list(keys_s), 2), names(base_m))
   base_f <- sem.check(
     base_m, data1, keys_s = ks,
     fit_save = fit_save, fit_measures = fit_measures,
     miss = miss, est = est, ordered = ordered, conf_level = conf_level,
-    name = name, check = check, save_out = save_out
+    name = name, check = check, save_out = save_out, use_sam = TRUE
   )
   pc <- sapply(base_f$fit, lavInspect, what = "post.check")
   if (sum(!pc) > 0) {
     warning(
       paste(
-        "A sensible solution to the baseline model was not found.",
-        "Please review and resolve the issues and try again."
+        "A sensible solution to at least one of the baseline models was not",
+        "found. Please review and resolve the issues and try again."
       )
     )
     return(base_f)
@@ -678,23 +730,23 @@ r2.change <- function(
     boot_samples <- sapply(
       1:boot, function(x) sample(nrow(data1), nrow(data1), TRUE)
     )
-    message("Running bootstrap measurement models")
-    boot_m <- lapply(
-      1:boot,
-      function(b) {
-        if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
-          message(b, " / ", boot)
-        }
-        mm(
-          data1[boot_samples[, b], ],
-          keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
-          ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen,
-          items = items, progress = progress,
-          miss = miss, est = est, ordered = ordered,
-          name = name, boot_n = b, check = FALSE, save_out = FALSE
-        )
-      }
-    )
+    # message("Running bootstrap measurement models")
+    # boot_m <- lapply(
+    #   1:boot,
+    #   function(b) {
+    #     if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
+    #       message(b, " / ", boot)
+    #     }
+    #     mm(
+    #       data1[boot_samples[, b], ],
+    #       keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
+    #       ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen,
+    #       items = items, progress = progress,
+    #       miss = miss, est = est, ordered = ordered,
+    #       name = name, boot_n = b, check = FALSE, save_out = FALSE
+    #     )
+    #   }
+    # )
 
     ##### Copied from sem.check #####
     if (!is.null(miss)) {
@@ -715,16 +767,17 @@ r2.change <- function(
     }
     ##### Copied from sem.check #####
 
-    message("Running bootstrap structural models")
-    # Bootstrap models run with sem rather than sem.check because I do not want
+    message("Running bootstrap models")
+    # Bootstrap models run with sam rather than sem.check because I do not want
     # to clog up people's cache or RAM with 1000s of models when save_out = TRUE
     # and this way is quicker, given there's no need to return actual models.
     boot_dr2 <- mapply(
-      m = boot_m, s = as.data.frame(boot_samples), b = 1:boot,
+      # m = boot_m,
+      s = as.data.frame(boot_samples), b = 1:boot,
       FUN = function(m, s, b) {
-        if (m == FALSE) {
-          return(NA)
-        } else {
+        # if (m == FALSE) {
+        #   return(NA)
+        # } else {
           if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
             message(b, " / ", boot)
           }
@@ -732,36 +785,38 @@ r2.change <- function(
           ##### Adapted from sem.check #####
           m1 <- if (is.null(ordered)) {
             if (est_c == "default") {
-              sem(
-                model   = m,
+              sam(
+                model   = base_m$full,
                 data    = data1[s, ],
                 missing = miss,
                 std.lv  = TRUE
               )
             } else {
-              sem(
-                model   = m,
+              sam(
+                model   = base_m$full,
                 data    = data1[s, ],
                 missing = miss,
-                estimator = est_c,
+                mm_args = list(estimator = est_c),
+                struc_args = list(estimator = est_c),
                 std.lv  = TRUE
               )
             }
           } else {
             if (est_o == "default") {
-              sem(
-                model   = m,
+              sam(
+                model   = base_m$full,
                 data    = data1[s, ],
                 missing = miss,
                 std.lv  = TRUE,
                 ordered = ordered
               )
             } else {
-              sem(
-                model   = m,
+              sam(
+                model   = base_m$full,
                 data    = data1[s, ],
                 missing = miss,
-                estimator = est_o,
+                mm_args = list(estimator = est_o),
+                struc_args = list(estimator = est_o),
                 std.lv  = TRUE,
                 ordered = ordered
               )
@@ -769,6 +824,8 @@ r2.change <- function(
           }
           ##### Adapted from sem.check #####
 
+          pc <- lavInspect(m1, what = "post.check")
+          if (!pc > 0) return(FALSE)
           ss <- standardizedSolution(m1)
           out <- ext.r2(ss, Y)
           cm <- lavaan::lavInspect(m1, what = "cor.all")
@@ -779,7 +836,7 @@ r2.change <- function(
           r2_r <- colSums(b * zy)/diag(yy)
           out$r2$R2 - r2_r[[1]]
         }
-      }
+      # }
     )
   }
   if (save_out) {
