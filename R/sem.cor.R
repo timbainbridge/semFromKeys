@@ -199,6 +199,30 @@ sem.cor <- function(
     miss = "default", est = "default",
     name = "cors", check = FALSE, save_out = FALSE
 ) {
+  if (!nagy) {
+    rlang::warn(
+      paste(
+        "'sem.cor' uses the SAM method when 'nagy = FALSE' instead of Burt's",
+        "method as of version 0.6.0.9012 (0.6.1 on CRAN).",
+        "Point estimates should be identical but standard errors, confidence",
+        "intervals, and p-values will be different but improved."
+      ),
+      .frequency = "once"
+    )
+  }
+  if (nagy) {
+    rlang::warn(
+      paste(
+        "Future versions of 'semFromKeys' may change the default method from",
+        "'nagy = TRUE' to 'nagy = FALSE'.",
+        "If you wish to use Nagy's method, please set 'nagy = TRUE' for all",
+        "'sem.cor()' calls to avoid the method changing unexpectedly after an",
+        "update.",
+        "The change will not be made before 31-03-2027."
+      ),
+      .frequency = "once"
+    )
+  }
   # Single model instead of list.
   if (!is.list(fit_y) & inherits(fit_y, "lavaan")) {
     fit_y <- list(factor_y = fit_y)
