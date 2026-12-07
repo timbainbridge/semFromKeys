@@ -384,7 +384,7 @@ sem.cor <- function(
                 paste(nm, collapse = "' and '"),
                 "' includes fewer than three items.\n   ",
                 "This is not supported with 'nagy = TRUE'.\n   ",
-                "Model including these variables have been switched to the "
+                "Model including these variables have been switched to the ",
                 "SAM method."
               )
             )
