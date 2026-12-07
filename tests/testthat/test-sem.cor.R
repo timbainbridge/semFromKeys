@@ -894,8 +894,9 @@ test_that(
     keys_short[[1]] <- keys_short[[1]][1:2]
     cfa_fit <- cfa.from.keys(keys_short, BFIGritHope)
     expect_warning(
-      sem.cor(BFIGritHope, cfa_fit$fit), "includes fewer than three items"
+      cors <- sem.cor(BFIGritHope, cfa_fit$fit), "includes fewer than three items"
     )
+    expect_equal(nrow(cors$cor_mat), 2)
   }
 )
 test_that(
