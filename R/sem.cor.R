@@ -203,9 +203,9 @@ sem.cor <- function(
     rlang::warn(
       paste(
         "'sem.cor' uses the SAM method when 'nagy = FALSE' instead of Burt's",
-        "method as of version 0.6.0.9012 (0.6.1 on CRAN).",
+        "method as of version 0.6.0.9013 (0.6.1 on CRAN).",
         "Point estimates should be identical but standard errors, confidence",
-        "intervals, and p-values will be different but improved."
+        "intervals, and p-values will be slightly different but improved."
       ),
       .frequency = "once"
     )
