@@ -133,7 +133,7 @@ or bi-factor models.
 If both \code{fit_x = NULL} and \code{items = NULL}, then correlations between all
 \code{fit_y} latent variables are computed. If either \code{fit_x} or \code{items}
 are specified, then correlations will be computed between \code{fit_y} latent
-variables and any specified \code{items} and \code{fit_x} latent variables.
+variables and any specified \code{fit_x} latent variables and \code{items}.
 Items are treated as single item latent variables with loadings of
 \code{item_loadings} if specified or freely estimated otherwise.
 Hierarchical models are not supported and the function will exit with an
@@ -145,9 +145,12 @@ typical sample sizes in a manageable time frame compared to including
 everything in one model.
 
 To control for interpretational confounding (Burt, 1976), the function uses
-either Burt's (1976) 2-stage procedure (\code{nagy = FALSE}) or Nagy and
-colleagues' (2017) extension procedure (\code{nagy = TRUE}) (see the
-Interpretational Confounding section below).
+either Loh and Rosseel's Local Structure-After-Measurement (SAM) procedure
+(\code{nagy = FALSE}) or Nagy and colleagues' (2017) extension procedure
+(\code{nagy = TRUE}).
+See the Interpretational Confounding section below for more on
+interpretational confounding and the methods to address it.
+
 When CFA input models include correlated residuals, these are included as
 fixed values when \code{nagy = FALSE} and as free parameters when \code{nagy = TRUE}.
 Although the effect of correlated residuals on model performance has not been
@@ -220,14 +223,15 @@ documentation.
 
 \section{Interpretational Confounding}{
 
+
 In Structural Equation Models (SEM), standard methods do not distinguish
 between measurement and structural parameters.
 As a result, measurement model parameters can change with the addition of
-theoretically unrelated constructs in a structural model, and can change
-differently for different sets of unrelated constructs.
-This means that the unrelated constructs are changing the interpretation of
-the latent variable, which Burt (1976) labelled "interpretational
-confounding".
+theoretically separate constructs in a structural model, and can change
+differently for different sets of separate constructs.
+This means that the theoretically separate constructs are changing the
+interpretation of the latent variable, which Burt (1976) labelled
+"interpretational confounding".
 
 There are various ways to deal with interpretational confounding.
 The standard solution (other than ignoring it) is to create measurement
@@ -240,9 +244,9 @@ comparison with past research.
 
 An alternative solution, proposed by Burt (1976), is to fix measurement model
 parameters in the model estimating structural parameters.
-This method means that misspecification of one measurement model cannot
-affect other measurement models and that the interpretation of measured
-constructs cannot change based on unrelated factors.
+This method means that unspecified complexity in or between measurement
+models cannot affect other measurement models and that the interpretation of
+measured constructs cannot change based on unrelated factors.
 However, it is not a perfect solution---by fixing measurement parameters,
 uncertainty in their estimation is neglected (Nagy et al., 2017), which
 results in biased standard errors and fit statistics.
@@ -252,9 +256,9 @@ extension procedure such that item residuals are allowed to correlate with
 external variables or factors.
 To make the model identifiable, these relationships are constrained using
 one of a number of methods.
-If the sums of squares of correlations between each factor's items' residuals
-and each external factor are minimised, measurement parameters are preserved
-in the structural model without having to constrain them directly.
+One of those methods minimises the sums of squares of correlations between
+each factor's items' residuals and each external factor, which preserves
+measurement parameters without having to constrain them directly.
 As a result, unbiased standard errors are preserved while simultaneously
 eliminating interpretational confounding.
 Unfortunately, estimating these models becomes increasingly slow with more
@@ -313,6 +317,11 @@ Higham, N. J. (2002).
 Computing the nearest correlation matrix—a problem from finance.
 IMA Journal of Numerical Analysis, 22(3), 329-343.
 https://doi.org/10.1093/imanum/22.3.329.
+
+Rosseel, Y. & Loh, W. W. (2022).
+A structural after measurement approach to structural equation modeling.
+Psychological Methods, 29(3), 561-588.
+https://doi.org/10.1037/met0000503.
 
 Nagy, G., Brunner, M., Lüdtke, O., and Greiff, S. (2017).
 Extension Procedures for Confirmatory Factor Analysis.

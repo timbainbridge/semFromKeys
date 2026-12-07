@@ -302,14 +302,15 @@ r-squared estimates.
 
 \section{Interpretational Confounding}{
 
+
 In Structural Equation Models (SEM), standard methods do not distinguish
 between measurement and structural parameters.
 As a result, measurement model parameters can change with the addition of
-theoretically unrelated constructs in a structural model, and can change
-differently for different sets of unrelated constructs.
-This means that the unrelated constructs are changing the interpretation of
-the latent variable, which Burt (1976) labelled "interpretational
-confounding".
+theoretically separate constructs in a structural model, and can change
+differently for different sets of separate constructs.
+This means that the theoretically separate constructs are changing the
+interpretation of the latent variable, which Burt (1976) labelled
+"interpretational confounding".
 
 There are various ways to deal with interpretational confounding.
 The standard solution (other than ignoring it) is to create measurement
@@ -322,9 +323,9 @@ comparison with past research.
 
 An alternative solution, proposed by Burt (1976), is to fix measurement model
 parameters in the model estimating structural parameters.
-This method means that misspecification of one measurement model cannot
-affect other measurement models and that the interpretation of measured
-constructs cannot change based on unrelated factors.
+This method means that unspecified complexity in or between measurement
+models cannot affect other measurement models and that the interpretation of
+measured constructs cannot change based on unrelated factors.
 However, it is not a perfect solution---by fixing measurement parameters,
 uncertainty in their estimation is neglected (Nagy et al., 2017), which
 results in biased standard errors and fit statistics.
@@ -334,9 +335,9 @@ extension procedure such that item residuals are allowed to correlate with
 external variables or factors.
 To make the model identifiable, these relationships are constrained using
 one of a number of methods.
-If the sums of squares of correlations between each factor's items' residuals
-and each external factor are minimised, measurement parameters are preserved
-in the structural model without having to constrain them directly.
+One of those methods minimises the sums of squares of correlations between
+each factor's items' residuals and each external factor, which preserves
+measurement parameters without having to constrain them directly.
 As a result, unbiased standard errors are preserved while simultaneously
 eliminating interpretational confounding.
 Unfortunately, estimating these models becomes increasingly slow with more

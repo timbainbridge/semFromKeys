@@ -54,7 +54,7 @@
 #' If both `fit_x = NULL` and `items = NULL`, then correlations between all
 #' `fit_y` latent variables are computed. If either `fit_x` or `items`
 #' are specified, then correlations will be computed between `fit_y` latent
-#' variables and any specified `items` and `fit_x` latent variables.
+#' variables and any specified `fit_x` latent variables and `items`.
 #' Items are treated as single item latent variables with loadings of
 #' `item_loadings` if specified or freely estimated otherwise.
 #' Hierarchical models are not supported and the function will exit with an
@@ -66,9 +66,12 @@
 #' everything in one model.
 #'
 #' To control for interpretational confounding (Burt, 1976), the function uses
-#' either Burt's (1976) 2-stage procedure (`nagy = FALSE`) or Nagy and
-#' colleagues' (2017) extension procedure (`nagy = TRUE`) (see the
-#' Interpretational Confounding section below).
+#' either Loh and Rosseel's Local Structure-After-Measurement (SAM) procedure
+#' (`nagy = FALSE`) or Nagy and colleagues' (2017) extension procedure
+#' (`nagy = TRUE`).
+#' See the Interpretational Confounding section below for more on
+#' interpretational confounding and the methods to address it.
+#'
 #' When CFA input models include correlated residuals, these are included as
 #' fixed values when `nagy = FALSE` and as free parameters when `nagy = TRUE`.
 #' Although the effect of correlated residuals on model performance has not been
@@ -155,6 +158,11 @@
 #' Computing the nearest correlation matrix—a problem from finance.
 #' IMA Journal of Numerical Analysis, 22(3), 329-343.
 #' https://doi.org/10.1093/imanum/22.3.329.
+#'
+#' Rosseel, Y. & Loh, W. W. (2022).
+#' A structural after measurement approach to structural equation modeling.
+#' Psychological Methods, 29(3), 561-588.
+#' https://doi.org/10.1037/met0000503.
 #'
 #' Nagy, G., Brunner, M., Lüdtke, O., and Greiff, S. (2017).
 #' Extension Procedures for Confirmatory Factor Analysis.

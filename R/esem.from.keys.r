@@ -59,7 +59,7 @@
 #' and a data frame of R-squared values from each model.
 #'
 #' @details
-#' `esem.from.keys` and `esem.from.mods` streamline running exploratory
+#' `esem.from.keys()` and `esem.from.mods()` streamline running exploratory
 #' structural equation models (ESEM) where EFA factors predict a series of
 #' latent variables in separate models, similar to the primary analyses of
 #' Bainbridge, Ludeke, and Smillie (2022).
@@ -67,55 +67,57 @@
 #' the BFI-2 (Soto & John, 2017) or the HEXACO-PI (Lee & Ashton, 2004) can
 #' describe scales' variance.
 #'
-#' `esem.from.keys` takes keys lists as inputs and `esem.from.mods` takes fitted
-#' measurement models as inputs.
-#' To prevent interpretational confounding (Burt, 1976), `esem.from.keys` uses
+#' `esem.from.keys()` takes keys lists as inputs and `esem.from.mods()` takes
+#' fitted measurement models as inputs.
+#' To prevent interpretational confounding (Burt, 1976), `esem.from.keys()` uses
 #' Rosseel and Loh's (2022) "Structural-After-Measurement" (SAM) method and
-#' `esem.from.mods` uses Burt's (1976) 2-stage procedure.
-#' In general, `esem.from.keys` should be used for CFA measurement models and
-#' `esem.from.mods` should be used for bi-factor measurement models, which are
-#' not supported in `esem.from.keys` (see the Bi-factor Measurement Models
+#' `esem.from.mods()` uses Burt's (1976) 2-stage procedure.
+#' In general, `esem.from.keys()` should be used for CFA measurement models and
+#' `esem.from.mods()` should be used for bi-factor measurement models, which are
+#' not supported in `esem.from.keys()` (see the Bi-factor Measurement Models
 #' section).
 #'
 #' The SAM method includes "local" and "global" versions (see the
 #' Interpretational Confounding section).
-#' Although local SAM is preferable in most circumstances, as implemented in
+#' Although Local SAM is preferable in most circumstances, as implemented in
 #' lavaan it currently (as at version 0.7-2) incorrectly sets ESEM factor
-#' covariances as equal, so it is not appropriate for `esem.from.keys`.
-#' Therefore, `esem.from.keys` uses global SAM.
+#' covariances as equal, so it is not appropriate for `esem.from.keys()`.
+#' Therefore, `esem.from.keys()` uses Global SAM.
 #'
-#' The functions rely on [sem.check] for the back-end of running the models.
+#' The functions rely on [sem.check()] for the back-end of running the models.
 #' This enables saving inputs and outputs from model runs (with
 #' `save_out = TRUE`) and checking to see if anything has changed from prior
 #' runs before running again (with `check = TRUE`).
 #' The functionality was included for a number of very slow models or a lot of
 #' faster models, such that time spent rerunning them would be onerous.
-#' For further details on how this works, see the [sem.check] function
+#' For further details on how this works, see the [sem.check()] function
 #' documentation.
 #'
-#' When using `esem.from.keys` with `fit_save = TRUE`, lavaan will produce a
+#' When using `esem.from.keys()` with `fit_save = TRUE`, lavaan will produce a
 #' warning for every fit calculation (at version 0.7-2).
 #' The warning notes that, "the behaviour of fit measures in this context has
 #' not been studied, and they should be interpreted with caution."
 #' As fit statistics are used to determine if a model approximates a complete
-#' description of the data, this should not be an issue for `esem.from.keys` as
-#' the goal of the function is to assess the overlap between ESEM factors and
+#' description of the data, this should not be an issue for `esem.from.keys()`
+#' as the goal of the function is to assess the overlap between ESEM factors and
 #' independent scales with the better measurement of latent variable models, not
-#' to create a parsimonious model of the items.
+#' to create a model that describes the data adequately.
 #' Moreover, given interpretational confounding has been dealt with and all
 #' structural paths are specified, fit is entirely determined by the measurement
-#' models and should be evaluated in separate measurement models, not in the
-#' full structural model, created by the `esem.from.keys` function.
+#' models or unspecified correlations between item residuals, neither of which
+#' can affect the structural parameters given Interpretation Confounding has
+#' been addressed.
 #'
 #' @section Interpretational Confounding:
+#'
 #' In Structural Equation Models (SEM), standard methods do not distinguish
 #' between measurement and structural parameters.
 #' As a result, measurement model parameters can change with the addition of
-#' theoretically unrelated constructs in a structural model, and can change
-#' differently for different sets of unrelated constructs.
-#' This means that the unrelated constructs are changing the interpretation of
-#' the latent variable, which Burt (1976) labelled "interpretational
-#' confounding".
+#' theoretically separate constructs in a structural model, and can change
+#' differently for different sets of separate constructs.
+#' This means that the theoretically separate constructs are changing the
+#' interpretation of the latent variable, which Burt (1976) labelled
+#' "interpretational confounding".
 #'
 #' There are various ways to deal with interpretational confounding.
 #' The standard solution (other than ignoring it) is to create measurement
@@ -128,9 +130,9 @@
 #'
 #' An alternative solution, proposed by Burt (1976), is to fix measurement model
 #' parameters in the model estimating structural parameters.
-#' This method means that misspecification of one measurement model cannot
-#' affect other measurement models and that the interpretation of measured
-#' constructs cannot change based on unrelated factors.
+#' This method means that unspecified complexity in or between measurement
+#' models cannot affect other measurement models and that the interpretation of
+#' measured constructs cannot change based on unrelated factors.
 #' However, it is not a perfect solution---by fixing measurement parameters,
 #' uncertainty in their estimation is neglected (Nagy et al., 2017), which
 #' results in biased standard errors and fit statistics.
@@ -140,9 +142,9 @@
 #' external variables or factors.
 #' To make the model identifiable, these relationships are constrained using
 #' one of a number of methods.
-#' If the sums of squares of correlations between each factor's items' residuals
-#' and each external factor are minimised, measurement parameters are preserved
-#' in the structural model without having to constrain them directly.
+#' One of those methods minimises the sums of squares of correlations between
+#' each factor's items' residuals and each external factor, which preserves
+#' measurement parameters without having to constrain them directly.
 #' As a result, unbiased standard errors are preserved while simultaneously
 #' eliminating interpretational confounding.
 #' Unfortunately, estimating these models becomes increasingly slow with more
@@ -167,16 +169,17 @@
 #' their measurement.
 #'
 #' @section Bi-factor Measurement Models:
-#' Bi-factor models are not currently supported in `esem.from.keys`.
-#' [lavaan::sam]---the lavaan function that implements the SAM method---
+#'
+#' Bi-factor models are not currently supported in `esem.from.keys()`.
+#' [lavaan::sam()]---the lavaan function that implements the SAM method---
 #' currently treats all latent variables that are not in a regression path in
 #' the structural model as unrelated to the other factors.
 #' Given regressing the general factor of a bi-factor model on EFA factors
 #' requires the group factors to correlate with the EFA factors,
-#' [lavaan::sam] is currently inappropriate for bi-factor models predicted by
+#' [lavaan::sam()] is currently inappropriate for bi-factor models predicted by
 #' ESEM factors (as at lavaan version 0.7-2).
 #'
-#' As a result, `esem.from.mods` should be used whenever bi-factor models are
+#' As a result, `esem.from.mods()` should be used whenever bi-factor models are
 #' included. Note, however, that the solution to interpretational confounding
 #' means that standard errors and fit statistics will be biased, so inferring
 #' precise p-values, determining an optimal model, or checking that a model
@@ -194,7 +197,7 @@
 #' measurement models to change to allow factor correlations to change.
 #' As a result, the parameter can be relaxed, and implied correlations between
 #' the group and general factors should remain close to zero.
-#' Given that `esem.from.mods` already uses the 2-stage procedure, this method
+#' Given that `esem.from.mods()` already uses the 2-stage procedure, this method
 #' is employed when bi-factor models are used.
 #'
 #' @seealso
