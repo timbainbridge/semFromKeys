@@ -590,14 +590,20 @@ sem.check <- function(
                     }
                   } else {
                     if (est_o == "default") {
+                      # Local SAM appears to use ML for structural parameters
+                      # that include ordinal variables when estimator is not
+                      # specified. This not correct.
                       sam(
                         model   = mods1,
                         data    = data[c(keys_s[[n_mod]], unlist(keys_e))],
                         missing = miss,
                         std.lv  = std.lv,
-                        ordered = ord_k
+                        ordered = ord_k,
+                        sam_method = "global"
                       )
                     } else {
+                      # As above, except now errors are produced because it
+                      # cannot use the specified estimator
                       sam(
                         model   = mods1,
                         data    = data[c(keys_s[[n_mod]], unlist(keys_e))],
@@ -605,7 +611,8 @@ sem.check <- function(
                         struc_args = list(estimator = est_o),
                         missing = miss,
                         std.lv  = std.lv,
-                        ordered = ord_k
+                        ordered = ord_k,
+                        sam_method = "global"
                       )
                     }
                   }

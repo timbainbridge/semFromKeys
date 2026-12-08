@@ -49,8 +49,10 @@
 #' The argument can be used to set constraints, fix parameters to specific
 #' values, or allow correlations between item residuals.
 #' @param boot_ci
-#' Numeric. The confidence interval proportion for bootstrap CIs.
-#' `boot_ci` must be greater than 0 and less than 1.
+#' Numeric or `NULL`.
+#' If numeric, the confidence interval proportion for bootstrap CIs; must be
+#' greater than 0 and less than 1.
+#' If `NULL`, `boot_ci` will be set equal to `conf_level`.
 #' Defaults to `NULL`.
 #' Largely superseded by `conf_level` but it can be used to set different
 #' confidence levels for the bootstrap CIs and the structural model CIs.
@@ -477,11 +479,13 @@ r2.change <- function(
     ##### Adapted from sem.path #####
   }
 
+  # TODO: Ordinal in X, Y, Z
+  # if ord in X, Y, Z use mm and Burt's method, otherwise use SAM.
   mm <- function(
     data, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
     ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
     progress = progress, miss = miss, est = est, ordered = ordered,
-    name = name, check = check, save_out = save_out
+    name = name, check = check, save_out = save_out, boot_n = 0
   ) {
     # At least one CFA measurement model
     if (length(keys_c) > 0) {
@@ -775,7 +779,7 @@ r2.change <- function(
     boot_dr2 <- mapply(
       # m = boot_m,
       s = as.data.frame(boot_samples), b = 1:boot,
-      FUN = function(m, s, b) {
+      FUN = function(s, b) {
         # if (m == FALSE) {
         #   return(NA)
         # } else {
@@ -809,7 +813,8 @@ r2.change <- function(
                 data    = data1[s, ],
                 missing = miss,
                 std.lv  = TRUE,
-                ordered = ordered
+                ordered = ordered,
+                sam_method = "global"
               )
             } else {
               sam(
@@ -819,7 +824,8 @@ r2.change <- function(
                 mm_args = list(estimator = est_o),
                 struc_args = list(estimator = est_o),
                 std.lv  = TRUE,
-                ordered = ordered
+                ordered = ordered,
+                sam_method = "global"
               )
             }
           }

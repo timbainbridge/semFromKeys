@@ -121,7 +121,7 @@ test_that(
     r2d <- r2.change(
       data, X = "grit_c", Z = "grit_p", Y = "bfi_c2_21",
       keys = keys, fit_save = FALSE, ordered = "bfi_c2_21",
-      est = c(ordered = "WLSMV", contin = "ML"), boot = 20
+      est = c(ordered = "DWLS", contin = "ML"), boot = 20
     )
     expect_equal(length(r2d), 4)
     expect_equal(length(r2d$dr2), 5)
@@ -131,7 +131,7 @@ test_that(
   "Ordered with non-ordered measurement gives the correct warning",
   {
     data <- BFIGritHope
-    data$bfi_c2_21 <- ifelse(data$bfi_c2_2 >= 4, 1, 0)
+    data$bfi_c2_21 <- ordered(ifelse(data$bfi_c2_2 >= 4, 1, 0))
     expect_warning(
       r2.change(
         data, X = "grit_c", Z = "grit_p", Y = "bfi_c2_21",
