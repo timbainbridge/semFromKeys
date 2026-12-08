@@ -71,39 +71,32 @@
 #' intervals.
 #' Various other outputs of the process are also returned (see `Value`).
 #'
-#' `r2.change()` uses Burt's (1976) 2-stage approach to account for
-#' interpretational confounding.
-#' This requires first estimating measurement models, then fixing measurement
-#' model parameters to their measurement model values in the structural model.
-#' The method produces accurate point estimates but somewhat biases standard
-#' errors and fit statistics (Nagy et al., 2017).
-#' This means standard errors for regression coefficients and other model
-#' parameters will be slightly biased, but the r-squared change or bootstrap CIs
-#' will not be affected because these are entirely calculated with point
-#' estimates.
+#' The function works by estimating "full" and "reduced" models.
+#' The full model includes X and Z variables as predictors of the outcome, Y,
+#' and the reduced model includes Z variables as predictors of the outcome, Y,
+#' with X correlated with Y's residual (see Hayes, 2021, for further
+#' explanation).
+#'
+#' Models are estimated with Loh and Rosseel's (2022)
+#' Sturctural-After-Measurement (SAM) approach to account for interpretational
+#' confounding. Bootstrap confidence intervals estimate only the full model and
+#' compute the reduced r-squared from the full model to save time.
 #' For further details, see the "Bootstrap Confidence Intervals" and
 #' "Interpretational Confounding" sections.
 #'
 #' Ordinal variables are supported with the `ordered` argument, which works
 #' identically to the `ordered` argument in [lavaan::sem()].
-#' However, estimators that work with ordered variables often do not work in
-#' models without ordered variables and vice versa.
-#' If `est = 'default'` is used, then the estimator will be automatically
-#' selected based on lavaan's default for each model.
-#' However, if a particular estimator is required for a structural model
-#' including ordinal variables, there is a measurement model without any ordinal
-#' variables, and the estimator for the structural model does not work for
-#' models without ordinal variables, then `est` must be specified as a length 2
-#' vector (or list) with a `continuous` value and an `ordered` value specifying
-#' the estimators for each case
-#' (e.g., `est = c(continuous = "MLR", ordered = "WLSMV")`).
+#' Ordinal variables will trigger the "global" SAM method to be used instead of
+#' the "local" SAM method since it supports ordinal estimators in the structural
+#' model.
+#' Not all estimators that typically work with ordinal variable in `lavaan` work
+#' with [lavaan::sam()] and, by extension, with `r2.change()`.
 #' Ordinal single-item indicator variables are currently only supported for Y
 #' variables.
 #'
 #' The function supports single-item indicators, which can be included in X, Y,
 #' or Z.
-#' These are treated as single-item latent variables in the structural models
-#' used by `r2.change()`.
+#' These are treated as single-item latent variables in the structural models.
 #' Currently, lavaan's default treatment of such latent variables is used; that
 #' is, their variance is set at 0 and the loading estimated freely.
 #' Because their variance is set to 0, correlated residuals with them cannot be
@@ -119,18 +112,10 @@
 #' Fewer than 20 bootstraps will cause an error but far more than 20 should be
 #' used applications beyond testing (e.g., 200-1000).
 #'
-#' The bootstrap procedure first fits measurement models and uses Burt's (1976)
-#' 2-stage method of fixing measurement model parameter estimates in the
-#' structural model to avoid interpretational confounding.
-#' See the "Latent Variable Incremental Validity Analysis" and "Interpretational
-#' Confounding" sections for further details.
-#'
 #' For the bootstrap samples, only the full model is fit and the r-squared of
 #' the reduced model is calculated from the model-implied correlation matrix
 #' between structural variables.
 #' The r-squared change is the difference between these values.
-#' Given that the measurement parameters are re-calculated for every bootstrap
-#' sample, the method is not biased by using Burt's 2-stage method.
 #'
 #' If using bootstrap confidence intervals, the function can take a very long
 #' time to run (e.g., 8 latent variables N ~ 350 and `boot = 1000` has taken
@@ -140,7 +125,9 @@
 #' `save_out = TRUE` causes the function to save model inputs and outputs, and
 #' `check = TRUE` checks to see if anything has changed from the last run when
 #' `save_out = TRUE`.
-#' If nothing has changed, then the bootstrap models will not have to run again.
+#' If nothing has changed, then the bootstrap models will not have to run again
+#' and the confidence intervals will be recalculated from the r-squared change
+#' values of the last time the analysis was run.
 #' The method requires setting up a cache directory with [cache.setup()] to tell
 #' the function where to save inputs and outputs.
 #' The functionality can be helpful if code needs to occasionally be re-run to
@@ -169,18 +156,21 @@
 #' of their respective items, preserving the possibility of correlations of 1
 #' and drastically reducing the impact of idiosyncratic item variance.
 #' Second, poorer reliability increases the uncertainty in the measurement, such
-#' that, as the correlation between two different scales of the same constructs
+#' that, as the correlation between two different scales of the same construct
 #' becomes smaller, uncertainty increases. Together these factors mean that
-#' separate scales measuring the same constructs should fail to demonstrate
+#' separate scales measuring the same construct should fail to demonstrate
 #' incremental validity at an appropriate rate, even for large N.
 #'
 #' Traditionally incremental validity analyses rely on two models.
 #' A reduced model regresses Y on Z and a full model adds X as a predictor.
 #' R-squared change between the models is used to assess the incremental
-#' validity of X predicting Y.
+#' validity of X predicting Y beyond Z.
 #' Such a method cannot be used naively with latent variables because excluding
 #' X from the reduced model can change the structural model such that the
 #' r-squared values cannot be compared.
+#' This problem is drastically reduced by using the SAM method but may not be
+#' eliminated.
+#'
 #' Hayes (2021) discussed the different approaches to the issue.
 #' One appropriate method leaves the X variable in the reduced model but allows
 #' it to correlate with Y's residual.
@@ -243,6 +233,17 @@ r2.change <- function(
     std.lv = TRUE, miss = "default", est = "default", ordered = NULL,
     name = "dr2", check = FALSE, save_out = FALSE, boot_ci = NULL
   ) {
+  rlang::warn(
+    paste(
+      "'r2.change()' uses the SAM method instead of Burt's method as of",
+      "version 0.6.0.9017 (0.6.1 on CRAN).",
+      "\nPoint estimates and bootstrap confidence intervals should be",
+      "identical but standard errors, confidence intervals, and p-values will",
+      "now be unbiased."
+    ),
+    .frequency = "once",
+    .frequency_id = "r2_SAM_adopted"
+  )
   if (!X %in% c(names(keys), names(keys_g), names(data))) {
     stop("'X' is not included in 'keys', 'keys_g', or 'data'.")
   }
