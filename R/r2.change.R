@@ -479,103 +479,6 @@ r2.change <- function(
     ##### Adapted from sem.path #####
   }
 
-  # TODO: Ordinal in X, Y, Z
-  # if ord in X, Y, Z use mm and Burt's method, otherwise use SAM.
-  mm <- function(
-    data, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
-    ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
-    progress = progress, miss = miss, est = est, ordered = ordered,
-    name = name, check = check, save_out = save_out, boot_n = 0
-  ) {
-    # At least one CFA measurement model
-    if (length(keys_c) > 0) {
-      cfa_fit <- suppressMessages(
-        cfa.from.keys(
-          keys_c, data, extra = ex_c, fit_save = FALSE, progress = FALSE,
-          miss = miss, est = est, ordered = ordered,
-          name = paste0(name, "_c"), check = check, save_out = save_out
-        )
-      )
-      pc <- sapply(
-        cfa_fit$fit, function(x) lavInspect(x, what = "post.check")
-      )
-      if (sum(!pc) > 0) return(FALSE)
-    }
-    # At least one bifactor model
-    if (length(keys_g) > 0) {
-      bif_fit <- suppressMessages(
-        bifactor.from.keys(
-          keys_g, keys_b, keys, data, extra = ex_b, fit_save = FALSE,
-          progress = FALSE, miss = miss, est = est, ordered = ordered,
-          name = paste0(name, "_b"), check = check, save_out = save_out
-        )
-      )
-      pc <- sapply(
-        bif_fit$fit, function(x) lavInspect(x, what = "post.check")
-      )
-      if (sum(!pc) > 0) return(FALSE)
-    }
-    if (!is.null(keys_c)) {
-      mods_c <- sapply(
-        names(keys_c),
-        function(x) {
-          x0 <- cfa_fit$par[[x]]
-          x1 <- x0[x0$op %in% c("=~", "~~"), c("lhs", "op", "rhs", "est")]
-          x2 <- x1[!(x == x1$lhs & x == x1$rhs), ]
-          paste(x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n")
-        },
-        simplify = FALSE
-      )
-    } else {
-      mods_c <- NULL
-    }
-    if (!is.null(keys_g)) {
-      mods_b <- sapply(
-        names(keys_g),
-        function(x) {
-          x0 <- bif_fit$par[[x]]
-          x1 <- x0[x0$op %in% c("=~", "~~"), c("lhs", "op", "rhs", "est")]
-          x2 <- x1[!(x == x1$lhs & x1$op == "~~"), ]
-          x3 <- paste(x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n")
-          groupf <- unique(x0$lhs[x0$op == "=~" & !(x0$lhs %in% x)])
-          paste0(x3, "\n", x, " ~~ 0 * ", paste(groupf, collapse = " + 0 * "))
-        },
-        simplify = FALSE
-      )
-    } else {
-      mods_b <- NULL
-    }
-    if (length(items) >= 1) {
-      mods_i <- sapply(items, function(i) paste0(i, "_l =~ ", i))
-    } else {
-      mods_i <- NULL
-    }
-    # if (boot_n == 0) {
-    #   mods <- as.list(
-    #     paste0(
-    #       paste(mods_c, collapse = "\n"), "\n",
-    #       paste(mods_b, collapse = "\n"), "\n",
-    #       paste(mods_i, collapse = "\n"), "\n",
-    #       paste(ex, collapse = "\n"), "\n",
-    #       c(
-    #         paste(Y, "~", paste(Z, collapse = " + "), "+", X),
-    #         paste0(Y, " ~ ", paste(Z, collapse = " + "), "\n", Y, " ~~ ", X)
-    #       )
-    #     )
-    #   )
-    #   names(mods) <- c("full", "reduced")
-    #   return(mods)
-    # } else {
-      paste0(
-        paste(mods_c, collapse = "\n"), "\n",
-        paste(mods_b, collapse = "\n"), "\n",
-        paste(mods_i, collapse = "\n"), "\n",
-        paste(ex, collapse = "\n"), "\n",
-        paste(Y, "~", paste(Z, collapse = " + "), "+", X)
-      )
-    # }
-  }
-
   mods_c <- paste(
     c(
       mapply(
@@ -635,12 +538,6 @@ r2.change <- function(
   names(base_m) <- c("full", "reduced")
   ks <- stats::setNames(rep(list(keys_s), 2), names(base_m))
   if (progress) message("Running baseline models")
-  # base_m <- mm(
-  #   data1, keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
-  #   ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen, items = items,
-  #   progress = progress, miss = miss, est = est, ordered = ordered,
-  #   name = name, boot_n = 0, check = check, save_out = save_out
-  # )
   base_f <- sem.check(
     base_m, data1, keys_s = ks,
     fit_save = fit_save, fit_measures = fit_measures,
@@ -735,23 +632,6 @@ r2.change <- function(
     boot_samples <- sapply(
       1:boot, function(x) sample(nrow(data1), nrow(data1), TRUE)
     )
-    # message("Running bootstrap measurement models")
-    # boot_m <- lapply(
-    #   1:boot,
-    #   function(b) {
-    #     if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
-    #       message(b, " / ", boot)
-    #     }
-    #     mm(
-    #       data1[boot_samples[, b], ],
-    #       keys_c = keys_c, keys_g = keys_g, keys_b = keys_b, keys = keys,
-    #       ex_c = mod_extra_c, ex_b = mod_extra_b, ex = mod_extra_gen,
-    #       items = items, progress = progress,
-    #       miss = miss, est = est, ordered = ordered,
-    #       name = name, boot_n = b, check = FALSE, save_out = FALSE
-    #     )
-    #   }
-    # )
 
     ##### Copied from sem.check #####
     if (!is.null(miss)) {
@@ -777,73 +657,68 @@ r2.change <- function(
     # to clog up people's cache or RAM with 1000s of models when save_out = TRUE
     # and this way is quicker, given there's no need to return actual models.
     boot_dr2 <- mapply(
-      # m = boot_m,
       s = as.data.frame(boot_samples), b = 1:boot,
       FUN = function(s, b) {
-        # if (m == FALSE) {
-        #   return(NA)
-        # } else {
-          if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
-            message(b, " / ", boot)
-          }
-
-          ##### Adapted from sem.check #####
-          m1 <- if (is.null(ordered)) {
-            if (est_c == "default") {
-              sam(
-                model   = base_m$full,
-                data    = data1[s, ],
-                missing = miss,
-                std.lv  = TRUE
-              )
-            } else {
-              sam(
-                model   = base_m$full,
-                data    = data1[s, ],
-                missing = miss,
-                mm_args = list(estimator = est_c),
-                struc_args = list(estimator = est_c),
-                std.lv  = TRUE
-              )
-            }
-          } else {
-            if (est_o == "default") {
-              sam(
-                model   = base_m$full,
-                data    = data1[s, ],
-                missing = miss,
-                std.lv  = TRUE,
-                ordered = ordered,
-                sam_method = "global"
-              )
-            } else {
-              sam(
-                model   = base_m$full,
-                data    = data1[s, ],
-                missing = miss,
-                mm_args = list(estimator = est_o),
-                struc_args = list(estimator = est_o),
-                std.lv  = TRUE,
-                ordered = ordered,
-                sam_method = "global"
-              )
-            }
-          }
-          ##### Adapted from sem.check #####
-
-          pc <- lavInspect(m1, what = "post.check")
-          if (!pc > 0) return(FALSE)
-          ss <- standardizedSolution(m1)
-          out <- ext.r2(ss, Y)
-          cm <- lavaan::lavInspect(m1, what = "cor.all")
-          yy <- cm[Y, Y, drop = FALSE]
-          zz <- cm[Z, Z, drop = FALSE]
-          zy <- cm[Z, Y, drop = FALSE]
-          b <- solve(zz, zy)
-          r2_r <- colSums(b * zy)/diag(yy)
-          out$r2$R2 - r2_r[[1]]
+        if (progress & b %in% round((0:(boot/10)*10) + 1, 0)) {
+          message(b, " / ", boot)
         }
-      # }
+
+        ##### Adapted from sem.check #####
+        m1 <- if (is.null(ordered)) {
+          if (est_c == "default") {
+            sam(
+              model   = base_m$full,
+              data    = data1[s, ],
+              missing = miss,
+              std.lv  = TRUE
+            )
+          } else {
+            sam(
+              model   = base_m$full,
+              data    = data1[s, ],
+              missing = miss,
+              mm_args = list(estimator = est_c),
+              struc_args = list(estimator = est_c),
+              std.lv  = TRUE
+            )
+          }
+        } else {
+          if (est_o == "default") {
+            sam(
+              model   = base_m$full,
+              data    = data1[s, ],
+              missing = miss,
+              std.lv  = TRUE,
+              ordered = ordered,
+              sam_method = "global"
+            )
+          } else {
+            sam(
+              model   = base_m$full,
+              data    = data1[s, ],
+              missing = miss,
+              mm_args = list(estimator = est_o),
+              struc_args = list(estimator = est_o),
+              std.lv  = TRUE,
+              ordered = ordered,
+              sam_method = "global"
+            )
+          }
+        }
+        ##### Adapted from sem.check #####
+
+        pc <- lavInspect(m1, what = "post.check")
+        if (!pc > 0) return(FALSE)
+        ss <- standardizedSolution(m1)
+        out <- ext.r2(ss, Y)
+        cm <- lavaan::lavInspect(m1, what = "cor.all")
+        yy <- cm[Y, Y, drop = FALSE]
+        zz <- cm[Z, Z, drop = FALSE]
+        zy <- cm[Z, Y, drop = FALSE]
+        b <- solve(zz, zy)
+        r2_r <- colSums(b * zy)/diag(yy)
+        out$r2$R2 - r2_r[[1]]
+      }
     )
   }
   if (save_out) {
