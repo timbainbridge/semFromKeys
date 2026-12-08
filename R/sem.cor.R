@@ -202,13 +202,13 @@ sem.cor <- function(
   if (!nagy) {
     rlang::warn(
       paste(
-        "'sem.cor' uses the SAM method when 'nagy = FALSE' instead of Burt's",
+        "'sem.cor()' uses the SAM method when 'nagy = FALSE' instead of Burt's",
         "method as of version 0.6.0.9013 (0.6.1 on CRAN).",
         "\nPoint estimates should be identical but standard errors, confidence",
         "intervals, and p-values will be slightly different but improved."
       ),
       .frequency = "once",
-      .frequency_id = "SAM_adopted"
+      .frequency_id = "cor_SAM_adopted"
     )
   }
   if (nagy) {
