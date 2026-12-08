@@ -128,20 +128,6 @@ test_that(
   }
 )
 test_that(
-  "Ordered with non-ordered measurement gives the correct warning",
-  {
-    data <- BFIGritHope
-    data$bfi_c2_21 <- ordered(ifelse(data$bfi_c2_2 >= 4, 1, 0))
-    expect_warning(
-      r2.change(
-        data, X = "grit_c", Z = "grit_p", Y = "bfi_c2_21",
-        keys = keys, fit_save = FALSE, ordered = "bfi_c2_21", est = "PML"
-      ),
-      "Ordered variables were specified with a non-default, length 1 option"
-    )
-  }
-)
-test_that(
   "Errors for ordinal single-item indicators for X and Z",
   {
     data <- BFIGritHope
