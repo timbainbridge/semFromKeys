@@ -157,19 +157,29 @@ The functions are designed to determine how well a broad instrument, such as
 the BFI-2 (Soto & John, 2017) or the HEXACO-PI (Lee & Ashton, 2004) can
 describe scales' variance.
 
-\code{esem.from.keys()} takes keys lists as inputs and \code{esem.from.mods()} takes as
-inputs keys for the EFA and fitted measurement models for CFA and bi-factor
-model.
+\code{esem.from.keys()} takes keys lists EFA, CFA, and bi-factor measurement
+models as inputs. \code{esem.from.mods()} takes keys as inputs for the EFA
+measurement model and fitted measurement models for the CFA and bi-factor
+measurement models.
 
 To prevent interpretational confounding (Burt, 1976), both functions
 primarily use Rosseel and Loh's (2022) "Structural-After-Measurement" (SAM)
 method. However, the SAM method does not currently work for bi-factor models
-and, so bi-factor measurement model parameters are fixed in
-\code{esem.from.mods()} and bi-factor models are not available for
-\code{esem.from.keys()}.
+when one of the bi-factor factors is an outcome.
+As a result, bi-factor measurement model parameters are fixed in
+\code{esem.from.mods()} with all other variables estimated within the
+\code{\link[lavaan:sam]{lavaan::sam()}} function.
+This is not ideal because it biases standard errors, p-values, and confidence
+intervals but it is currently the least worst solution without recreating
+much of the back-end of \code{\link[lavaan:sam]{lavaan::sam()}}.
+For the contexts where \code{esem.from.mods()} is likely to be used, it is good
+enough.
+This method has not been implemented for \code{esem.from.keys()}, so bi-factor
+models are not available for the function.
+
 For legacy reasons, \code{efa_fit} is an optional argument in \code{esem.from.mods()}.
 Including it results in EFA parameter values being fixed.
-It is strongly recommended not to leave \code{efa_fit = NULL}.
+It is strongly recommended to leave \code{efa_fit = NULL}.
 
 Either function can be used whenever only single-factor models are included.
 \code{esem.from.mods()} must be used for bi-factor models.
@@ -178,8 +188,9 @@ The SAM method includes "local" and "global" versions (see the
 Interpretational Confounding section).
 Although Local SAM is preferable in most circumstances, as implemented in
 lavaan it currently (as at version 0.7-4) incorrectly sets ESEM factor
-covariances as equal, so it is not appropriate for \code{esem.from.keys()}.
-Therefore, \code{esem.from.keys()} uses Global SAM.
+covariances as equal, so it is not appropriate for ESEM models, including
+those implemented by \code{esem.from.keys()} and \code{esem.from.mods()}.
+Therefore, both functions use Global SAM.
 
 The functions rely on \code{\link[=sem.check]{sem.check()}} for the back-end of running the models.
 This enables saving inputs and outputs from model runs (with
@@ -203,7 +214,8 @@ Moreover, given interpretational confounding has been dealt with and all
 structural paths are specified, fit is entirely determined by the measurement
 models or unspecified correlations between item residuals, neither of which
 can affect the structural parameters given Interpretation Confounding has
-been addressed.
+been addressed. Therefore, fit is entirely uninformative for the parameters
+of interest.
 }
 \section{Interpretational Confounding}{
 
@@ -278,13 +290,13 @@ group factors and when a factor is an outcome of a regression in a structural
 model, it is not possible to include such a constraint because the
 instructions normally used to do so instead constrain residual variance.
 There currently no way to tell \code{\link[lavaan:sam]{lavaan::sam()}} to change how the factor name
-is interpretated between the measurement and structural steps.
+is interpreted between the measurement and structural steps.
 
 As a result, bi-factor measurement models are specified with fixed parameter
-values per Burt's method, and the EFA parameters are freely estimated
-with the \code{\link[lavaan:sam]{lavaan::sam()}} function.
+values per Burt's method, and the EFA parameters are estimated with the
+\code{\link[lavaan:sam]{lavaan::sam()}} function.
 This means that standard errors and fit statistics are biased, but it is
-preferable to using Burt's method in its entirety, so is the least worst
+preferable to using Burt's method in its entirety, so it is the least worst
 option.
 
 Bi-factor models do come with a further complication. Because of the
@@ -292,10 +304,10 @@ orthogonal requirement between the general and group factors, it is not
 possible to explicitly preserve the orthogonal relationship between the
 general and group factors in the structural model.
 However, given the parameters from the measurement model are fixed in the
-structural model, there is little room for measurement model parameters to
-change to allow factor correlations to change.
+structural model, the measurement model parameters cannot change to allow
+factor correlations to change.
 As a result, the parameter can be relaxed for the structural model, and
-implied correlations between the group and general factors should remain
+implied correlations between the group and general factors should remain very
 close to zero.
 Given that \code{esem.from.mods()} already uses the 2-stage procedure, this method
 is employed when bi-factor models are used.
