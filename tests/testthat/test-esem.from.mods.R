@@ -1,9 +1,7 @@
 test_that(
   "Test normal behaviour: EFA and CFA only",
   {
-    esem_fit <- esem.from.mods(
-      efa_fit, cfa_fit, data = BFIGritHope, fit_save = FALSE
-    )
+    esem_fit <- esem.from.mods(BFIGritHope, keys_e, cfa_fit, fit_save = FALSE)
     expect_equal(length(esem_fit), 4)
     expect_equal(length(esem_fit$fit), length(keys))
     expect_equal(length(esem_fit$par), length(keys))
@@ -18,7 +16,7 @@ test_that(
   "Test normal behaviour: EFA and bifactor only",
   {
     esem_fit <- esem.from.mods(
-      efa_fit, bif_fit = bif_fit, data = BFIGritHope, fit_save = FALSE
+      keys_e, bif_fit = bif_fit, data = BFIGritHope, fit_save = FALSE
     )
     expect_equal(length(esem_fit), 4)
     expect_equal(length(esem_fit$fit), length(keys_g))
@@ -34,7 +32,7 @@ test_that(
   "Test normal behaviour: EFA and both CFA and bifactor with fit_save = TRUE",
   {
     esem_fit <- esem.from.mods(
-      BFIGritHope, efa_fit, cfa_fit = cfa_fit, bif_fit = bif_fit,
+      BFIGritHope, keys_e, cfa_fit = cfa_fit, bif_fit = bif_fit,
       fit_save = TRUE
     )
     expect_equal(length(esem_fit), 5)
@@ -49,10 +47,59 @@ test_that(
   }
 )
 test_that(
+  "Test normal behaviour: EFA and CFA only with efa_fit",
+  {
+    esem_fit <- esem.from.mods(
+      BFIGritHope, cfa_fit = cfa_fit, efa_fit = efa_fit, fit_save = FALSE
+    )
+    expect_equal(length(esem_fit), 4)
+    expect_equal(length(esem_fit$fit), length(keys))
+    expect_equal(length(esem_fit$par), length(keys))
+    expect_equal(
+      sum(sapply(esem_fit$fit, function(x) !inherits(x, "lavaan"))), 0
+    )
+    expect_equal(length(esem_fit$b), length(keys))
+    expect_equal(nrow(esem_fit$r2), length(keys))
+  }
+)
+test_that(
+  "Test normal behaviour: EFA and bifactor only with efa_fit",
+  {
+    esem_fit <- esem.from.mods(
+      BFIGritHope, bif_fit = bif_fit, efa_fit = efa_fit, fit_save = FALSE
+    )
+    expect_equal(length(esem_fit), 4)
+    expect_equal(length(esem_fit$fit), length(keys_g))
+    expect_equal(length(esem_fit$par), length(keys_g))
+    expect_equal(
+      sum(sapply(esem_fit$fit, function(x) !inherits(x, "lavaan"))), 0
+    )
+    expect_equal(length(esem_fit$b), length(keys_g))
+    expect_equal(nrow(esem_fit$r2), length(keys_g))
+  }
+)
+test_that(
+  "Test normal behaviour: EFA and both CFA and bifactor with efa_fit",
+  {
+    esem_fit <- esem.from.mods(
+      BFIGritHope, efa_fit = efa_fit, cfa_fit = cfa_fit, bif_fit = bif_fit,
+      fit_save = FALSE
+    )
+    expect_equal(length(esem_fit), 4)
+    expect_equal(length(esem_fit$fit), length(keys_g) + length(keys))
+    expect_equal(length(esem_fit$par), length(keys_g) + length(keys))
+    expect_equal(
+      sum(sapply(esem_fit$fit, function(x) !inherits(x, "lavaan"))), 0
+    )
+    expect_equal(length(esem_fit$b), length(keys_g) + length(keys))
+    expect_equal(nrow(esem_fit$r2), length(keys_g) + length(keys))
+  }
+)
+test_that(
   "Neither cfa_fit nor bif_fit set",
   {
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit),
+      esem.from.mods(BFIGritHope, keys_e),
       "one of 'cfa_fit' and 'bif_fit' must be specified"
     )
   }
@@ -61,11 +108,11 @@ test_that(
   "Non-lavaan object inputs",
   {
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit, cfa_fit = list(a = 1:2, b = 3:4)),
+      esem.from.mods(BFIGritHope, keys_e, cfa_fit = list(a = 1:2, b = 3:4)),
       "'cfa_fit' are not objects of type lavaan"
     )
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit, bif_fit = list(a = 1:2, b = 3:4)),
+      esem.from.mods(BFIGritHope, keys_e, bif_fit = list(a = 1:2, b = 3:4)),
       "'bif_fit' are not objects of type lavaan"
     )
     expect_error(
@@ -77,11 +124,11 @@ test_that(
   }
 )
 test_that(
-  "efa_fit is NULL",
+  "efa_fit and keys_e are NULL",
   {
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit = NULL, cfa_fit),
-      "'efa_fit' is NULL"
+      esem.from.mods(BFIGritHope, cfa_fit = cfa_fit),
+      "Both 'keys_e' and 'efa_fit' are NULL"
     )
   }
 )
@@ -106,11 +153,11 @@ test_that(
   "Factors with the same names",
   {
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit, cfa_fit[c(1, 1:4)]),
+      esem.from.mods(BFIGritHope, keys_e, cfa_fit[c(1, 1:4)]),
       "two different models in 'cfa_fit' have factors with the same name"
     )
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit, bif_fit = bif_fit[c(1, 1:2)]),
+      esem.from.mods(BFIGritHope, keys_e, bif_fit = bif_fit[c(1, 1:2)]),
       "different models in 'bif_fit' have general factors with the same name"
     )
   }
@@ -122,7 +169,7 @@ test_that(
     names(keys2)[1] <- "grit"
     cfa_fit2 <- cfa.from.keys(keys2, BFIGritHope, fit_save = FALSE)$fit
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit, cfa_fit2, bif_fit),
+      esem.from.mods(BFIGritHope, keys_e, cfa_fit2, bif_fit),
       "models in 'cfa_fit' have identically named factor"
     )
   }
@@ -139,7 +186,7 @@ test_that(
         keys_g2, keys_b, keys, BFIGritHope, fit_save = FALSE
       )$fit
     )
-    expect_no_error(esem.from.mods(BFIGritHope, efa_fit, bif_fit = bif_fit2))
+    expect_no_error(esem.from.mods(BFIGritHope, keys_e, bif_fit = bif_fit2))
   }
 )
 test_that(
@@ -148,7 +195,7 @@ test_that(
     cache_dir <- cache.setup("tests/testthat", interactive = FALSE)
     name <- "esem"
     check_fit <- esem.from.mods(
-      BFIGritHope, efa_fit, cfa_fit, check = TRUE, save_out = TRUE,
+      BFIGritHope, keys_e, cfa_fit, check = TRUE, save_out = TRUE,
       fit_save = TRUE, name = name
     )
     expect_all_true(
@@ -162,7 +209,7 @@ test_that(
     )
     check_fit2 <- expect_no_message(
       esem.from.mods(
-        BFIGritHope, efa_fit, cfa_fit, check = TRUE, save_out = TRUE,
+        BFIGritHope, keys_e, cfa_fit, check = TRUE, save_out = TRUE,
         fit_save = TRUE, name = name
       ),
       message = "\\d / \\d"
@@ -184,15 +231,15 @@ test_that(
       keys_e, BFIGritHope, fit_save = FALSE, ordered = names(BFIGritHope)
     )$fit
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit, cfa_fit_ord),
+      esem.from.mods(BFIGritHope, keys_e, cfa_fit_ord),
       "one element of 'cfa_fit' is a model with ordinal variables"
     )
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit, bif_fit = bif_fit_ord),
+      esem.from.mods(BFIGritHope, keys_e, bif_fit = bif_fit_ord),
       "one element of 'bif_fit' is a model with ordinal variables"
     )
     expect_error(
-      esem.from.mods(BFIGritHope, efa_fit_ord, cfa_fit),
+      esem.from.mods(BFIGritHope, efa_fit = efa_fit_ord, cfa_fit = cfa_fit),
       "one element of 'efa_fit' is a model with ordinal variables"
     )
   }
@@ -203,7 +250,7 @@ test_that(
     cfa_fit <- cfa.from.keys(
       keys[3:4], BFIGritHope, extra = "hope_a_1 ~~ hope_a_2"
     )
-    esem_fit <- esem.from.mods(BFIGritHope, efa_fit, cfa_fit$fit)
+    esem_fit <- esem.from.mods(BFIGritHope, keys_e, cfa_fit$fit)
     pars <- esem_fit$par_std$hope_a
     expect_equal(
       nrow(
