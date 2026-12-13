@@ -37,9 +37,10 @@
 #' @param efa_fit
 #' A fitted lavaan object of an EFA model.
 #' If both `keys_e` and `efa_fit` are specified, then `efa_fit` will be ignored.
-#' Including `efa_fit` indicates that EFA factors should be fixed to their
-#' measurement model values.
-#' Including `keys_e` indicates that these should be estimated with `sam()`.
+#' Including only `efa_fit` indicates that EFA parameters should be fixed to
+#' their measurement model values.
+#' Including `keys_e` indicates that EFA parameters should be estimated with
+#' `sam()`.
 #' These methods should result in the same point estimates but will result in
 #' more appropriate standard errors and confidence intervals for `keys_e`.
 #' @param cfa_fit
@@ -74,20 +75,27 @@
 #' the BFI-2 (Soto & John, 2017) or the HEXACO-PI (Lee & Ashton, 2004) can
 #' describe scales' variance.
 #'
-#' `esem.from.keys()` takes keys lists as inputs and `esem.from.mods()` takes
-#' fitted measurement models as inputs.
-#' To prevent interpretational confounding (Burt, 1976), `esem.from.keys()` uses
-#' Rosseel and Loh's (2022) "Structural-After-Measurement" (SAM) method and
-#' `esem.from.mods()` uses Burt's (1976) 2-stage procedure.
-#' In general, `esem.from.keys()` should be used for CFA measurement models and
-#' `esem.from.mods()` should be used for bi-factor measurement models, which are
-#' not supported in `esem.from.keys()` (see the Bi-factor Measurement Models
-#' section).
+#' `esem.from.keys()` takes keys lists as inputs and `esem.from.mods()` takes as
+#' inputs keys for the EFA and fitted measurement models for CFA and bi-factor
+#' model.
+#'
+#' To prevent interpretational confounding (Burt, 1976), both functions
+#' primarily use Rosseel and Loh's (2022) "Structural-After-Measurement" (SAM)
+#' method. However, the SAM method does not currently work for bi-factor models
+#' and, so bi-factor measurement model parameters are fixed in
+#' `esem.from.mods()` and bi-factor models are not available for
+#' `esem.from.keys()`.
+#' For legacy reasons, `efa_fit` is an optional argument in `esem.from.mods()`.
+#' Including it results in EFA parameter values being fixed.
+#' It is strongly recommended not to leave `efa_fit = NULL`.
+#'
+#' Either function can be used whenever only single-factor models are included.
+#' `esem.from.mods()` must be used for bi-factor models.
 #'
 #' The SAM method includes "local" and "global" versions (see the
 #' Interpretational Confounding section).
 #' Although Local SAM is preferable in most circumstances, as implemented in
-#' lavaan it currently (as at version 0.7-2) incorrectly sets ESEM factor
+#' lavaan it currently (as at version 0.7-4) incorrectly sets ESEM factor
 #' covariances as equal, so it is not appropriate for `esem.from.keys()`.
 #' Therefore, `esem.from.keys()` uses Global SAM.
 #'
@@ -101,7 +109,7 @@
 #' documentation.
 #'
 #' When using `esem.from.keys()` with `fit_save = TRUE`, lavaan will produce a
-#' warning for every fit calculation (at version 0.7-2).
+#' warning for every fit calculation (at version 0.7-4).
 #' The warning notes that, "the behaviour of fit measures in this context has
 #' not been studied, and they should be interpreted with caution."
 #' As fit statistics are used to determine if a model approximates a complete
@@ -177,33 +185,33 @@
 #'
 #' @section Bi-factor Measurement Models:
 #'
-#' Bi-factor models are not currently supported in `esem.from.keys()`.
-#' [lavaan::sam()]---the lavaan function that implements the SAM method---
-#' currently treats all latent variables that are not in a regression path in
-#' the structural model as unrelated to the other factors.
-#' Given regressing the general factor of a bi-factor model on EFA factors
-#' requires the group factors to correlate with the EFA factors,
-#' [lavaan::sam()] is currently inappropriate for bi-factor models predicted by
-#' ESEM factors (as at lavaan version 0.7-2).
+#' [lavaan::sam()]---the lavaan function that implements the SAM method--does
+#' not currently work with bi-factor models when a bi-factor factor is an
+#' outcome--as is the case here.
+#' Bi-factor models require orthogonal relationships between the general and
+#' group factors and when a factor is an outcome of a regression in a structural
+#' model, it is not possible to include such a constraint because the
+#' instructions normally used to do so instead constrain residual variance.
+#' There currently no way to tell [lavaan::sam()] to change how the factor name
+#' is interpretated between the measurement and structural steps.
 #'
-#' As a result, `esem.from.mods()` should be used whenever bi-factor models are
-#' included. Note, however, that the solution to interpretational confounding
-#' means that standard errors and fit statistics will be biased, so inferring
-#' precise p-values, determining an optimal model, or checking that a model
-#' surpasses some cut-off of "good fit" should only be used with care.
-#' Instead, the function is intended to allow variables to be regressed on EFA
-#' factors with much better measurement than would be achieved with aggregate
-#' scores.
+#' As a result, bi-factor measurement models are specified with fixed parameter
+#' values per Burt's method, and the EFA parameters are freely estimated
+#' with the [lavaan::sam()] function.
+#' This means that standard errors and fit statistics are biased, but it is
+#' preferable to using Burt's method in its entirety, so is the least worst
+#' option.
 #'
-#' Bi-factor models do come with a further complication---they require
-#' orthogonal relationships between the general and group factors.
-#' When a factor is an outcome of a regression in a structural model, it is not
-#' possible to include such a constraint because the instructions normally used
-#' to do so will constrain residual variance instead.
-#' However, given the 2-stage procedure is employed, there is little room for
-#' measurement models to change to allow factor correlations to change.
-#' As a result, the parameter can be relaxed, and implied correlations between
-#' the group and general factors should remain close to zero.
+#' Bi-factor models do come with a further complication. Because of the
+#' orthogonal requirement between the general and group factors, it is not
+#' possible to explicitly preserve the orthogonal relationship between the
+#' general and group factors in the structural model.
+#' However, given the parameters from the measurement model are fixed in the
+#' structural model, there is little room for measurement model parameters to
+#' change to allow factor correlations to change.
+#' As a result, the parameter can be relaxed for the structural model, and
+#' implied correlations between the group and general factors should remain
+#' close to zero.
 #' Given that `esem.from.mods()` already uses the 2-stage procedure, this method
 #' is employed when bi-factor models are used.
 #'
@@ -282,10 +290,9 @@
 #' # Run 'esem.from.mods' models
 #' # First, create fitted objects to use as inputs
 #' cfa_fit <- cfa.from.keys(keys, BFIGritHope, fit_save = FALSE)
-#' efa_fit <- efa.from.keys(keys_e, BFIGritHope, fit_save = FALSE)
 #' # Run models
 #' esem_fit <- esem.from.mods(
-#'   efa_fit$fit, cfa_fit$fit, data = BFIGritHope, fit_save = FALSE
+#'   keys_e, cfa_fit$fit, data = BFIGritHope, fit_save = FALSE
 #' )
 #' # Examine results
 #' summary(esem_fit$fit$hope_a)  # Standard lavaan summary
@@ -465,17 +472,11 @@ esem.from.keys <- function(
   }
 }
 
-
-
-
-
-
-
 #' @rdname esem.from.keys
 #' @export
 
 esem.from.mods <- function(
-    data, keys_e, cfa_fit = NULL, bif_fit = NULL, extra = NULL,
+    data, keys_e = NULL, cfa_fit = NULL, bif_fit = NULL, extra = NULL,
     fit_save = FALSE, fit_measures = "all", progress = TRUE,
     miss = "default", est = "default", conf_level = .95,
     name = "esem", check = FALSE, save_out = FALSE, efa_fit = NULL
@@ -522,16 +523,23 @@ esem.from.mods <- function(
       )
     }
   }
-  if (is.null(efa_fit)) {
+  if (is.null(efa_fit) & is.null(keys_e)) {
     stop(
       paste(
-        "'efa_fit' is NULL.",
-        "'efa_fit' must be a fitted lavaan object of an EFA model."
+        "Both 'keys_e' and 'efa_fit' are NULL. At least one must be specified."
       )
     )
   }
-  if (!inherits(efa_fit, "lavaan")) {
-    stop("'efa_fit' is not an object of type lavaan.")
+  if (!is.null(efa_fit) & is.null(keys_e)) {
+    if (!inherits(efa_fit, "lavaan")) {
+      stop("'efa_fit' is not an object of type lavaan.")
+    }
+  }
+  if (!is.null(keys_e)) {
+    # Keys must be named
+    if (any(names(keys_e) == "")) {
+      stop("At least one element of 'keys_e' has an empty name.")
+    }
   }
   if (!is.null(cfa_fit)) {
     cfa_par <- sapply(cfa_fit, parameterEstimates, simplify = FALSE)
@@ -582,6 +590,8 @@ esem.from.mods <- function(
         )
       )
     }
+  } else {
+    cfa_keys <- NULL
   }
   if (!is.null(bif_fit)) {
     bif_par <- sapply(bif_fit, parameterEstimates, simplify = FALSE)
@@ -630,6 +640,8 @@ esem.from.mods <- function(
         )
       )
     }
+  } else {
+    bif_keys <- NULL
   }
   if (!is.null(cfa_fit) & !is.null(bif_fit)) {
     if (sum(names(cfa_keys) %in% names(bif_keys)) > 0) {
@@ -646,6 +658,7 @@ esem.from.mods <- function(
       )
     }
   }
+
   ####### Modified from sem.path #######
   if (!is.null(extra)) {
     # Removal all fixed values and parameter names; remove punctuation
@@ -659,14 +672,15 @@ esem.from.mods <- function(
       }
     )
     extra_vars1 <- unique(unlist(extra_vars))
-    extra_vars2 <- extra_vars1[!extra_vars1 %in% unlist(c(keys, keys_e))]
+    extra_vars2 <-
+      extra_vars1[!extra_vars1 %in% unlist(c(cfa_keys, bif_keys, keys_e))]
     if (length(extra_vars2) > 0) {
       if (length(extra_vars2) > 1) {
         stop(
           paste0(
             "The following items were found in 'extra' but do not match ",
-            "either a variable name in 'keys' or 'keys_e', or standard lavaan ",
-            "code.\n\n     ",
+            "either a variable name in 'cfa_fit', 'bif_fit', or 'keys_e', or ",
+            "standard lavaan code.\n\n     ",
             paste(extra_vars2, collapse = ", ")
           )
         )
@@ -674,8 +688,8 @@ esem.from.mods <- function(
         stop(
           paste0(
             "'", extra_vars2, "' was found in 'extra' but does not match ",
-            "either a variable name in 'keys' or 'keys_e', or standard lavaan ",
-            "code."
+            "either a variable name in 'cfa_fit', 'bif_fit', or 'keys_e', or ",
+            "standard lavaan code."
           )
         )
       }
@@ -683,7 +697,7 @@ esem.from.mods <- function(
     ####### Modified from sem.path #######
 
     mod_extra <- mapply(
-      k = keys, kn = names(keys),
+      k = c(cfa_keys, bif_keys), kn = names(c(cfa_keys, bif_keys)),
       FUN = function(k, kn) {
         tmp <- mapply(
           xv = extra_vars, x = extra,
@@ -697,50 +711,57 @@ esem.from.mods <- function(
       }
     )
   }
-  # efa_par <- parameterEstimates(efa_fit)
-  # if (sum(efa_par$op == "|") > 0) {
-  #   stop(
-  #     paste(
-  #       "At least one element of 'efa_fit' is a model with ordinal",
-  #       "variables, which are not currently supported in",
-  #       "'esem.from.mods'. To use the function, re-run the input models",
-  #       "with all variables treated as continuous."
-  #     )
-  #   )
-  # }
-  # efa_par1 <-
-  #   efa_par[efa_par$op %in% c("=~", "~~"), c("lhs", "op", "rhs", "est")]
-  # efa_mod <- paste(
-  #   efa_par1$lhs, efa_par1$op, efa_par1$est, "*", efa_par1$rhs, collapse = "\n"
-  # )
-  # efa_facs <- unique(efa_par$lhs[efa_par$op == "=~"])
-  # efa_items <- unique(efa_par$rhs[efa_par$op == "=~"])
-  # efa_keys0 <- as.data.frame(
-  #   t(
-  #     sapply(
-  #       efa_items,
-  #       function(x) {
-  #         tmp <- efa_par[efa_par$op == "=~" & efa_par$rhs == x, ]
-  #         unlist(tmp[abs(tmp$est) == max(abs(tmp$est)), c("lhs", "rhs")])
-  #       }
-  #     )
-  #   )
-  # )
-  # efa_keys <- sapply(
-  #   efa_facs, function(x) efa_keys0$rhs[efa_keys0$lhs == x], simplify = FALSE
-  # )
-
-  ####### Modified from efa.from.keys #######
-  target <- sapply(keys_e, function(y) ifelse(!unlist(keys_e) %in% y, 0, NA))
-  mod_efa <- paste(
-    paste0(
-      paste0('efa("', name, '")*', names(keys_e), collapse = " + "),
-      " =~\n",
-      paste(unlist(keys_e), collapse = " + ")
+  if (is.null(keys_e) & !is.null(efa_fit)) {
+    efa_par <- parameterEstimates(efa_fit)
+    if (sum(efa_par$op == "|") > 0) {
+      stop(
+        paste(
+          "At least one element of 'efa_fit' is a model with ordinal",
+          "variables, which are not currently supported in",
+          "'esem.from.mods'. To use the function, re-run the input models",
+          "with all variables treated as continuous."
+        )
+      )
+    }
+    efa_par1 <-
+      efa_par[efa_par$op %in% c("=~", "~~"), c("lhs", "op", "rhs", "est")]
+    efa_mod <- paste(
+      efa_par1$lhs, efa_par1$op, efa_par1$est, "*", efa_par1$rhs, collapse = "\n"
     )
-  )
-  ####### Modified from efa.from.keys #######
+    efa_facs <- unique(efa_par$lhs[efa_par$op == "=~"])
+    efa_items <- unique(efa_par$rhs[efa_par$op == "=~"])
+    efa_keys0 <- as.data.frame(
+      t(
+        sapply(
+          efa_items,
+          function(x) {
+            tmp <- efa_par[efa_par$op == "=~" & efa_par$rhs == x, ]
+            unlist(tmp[abs(tmp$est) == max(abs(tmp$est)), c("lhs", "rhs")])
+          }
+        )
+      )
+    )
+    efa_keys <- sapply(
+      efa_facs, function(x) efa_keys0$rhs[efa_keys0$lhs == x], simplify = FALSE
+    )
+    efa_n <- names(efa_keys)
+    target <- NULL
+  } else {
 
+    ####### Modified from efa.from.keys #######
+    target <- sapply(keys_e, function(y) ifelse(!unlist(keys_e) %in% y, 0, NA))
+    efa_mod <- paste(
+      paste0(
+        paste0('efa("', name, '")*', names(keys_e), collapse = " + "),
+        " =~\n",
+        paste(unlist(keys_e), collapse = " + ")
+      )
+    )
+    ####### Modified from efa.from.keys #######
+
+    efa_n <- names(keys_e)
+    efa_keys <- keys_e
+  }
   if (!is.null(cfa_fit)) {
     mods_cfa <- sapply(
       names(cfa_keys),
@@ -750,11 +771,7 @@ esem.from.mods <- function(
         x2 <- x1[!(x == x1$lhs & x == x1$rhs), ]
         x3 <- paste0(paste(x2$lhs, x2$op, x2$rhs, collapse = "\n"))
         paste0(
-          c(
-            mod_efa,
-            x3,
-            paste(x, "~", paste0(names(keys_e), collapse = " + "))
-          ),
+          c(efa_mod, x3, paste(x, "~", paste0(efa_n, collapse = " + "))),
           collapse = "\n"
         )
       },
@@ -772,7 +789,7 @@ esem.from.mods <- function(
         groupf <- unique(x0$lhs[x0$op == "=~" & !(x0$lhs %in% x)])
         paste0(
           c(
-            mod_efa, x3,
+            efa_mod, x3,
             # Regression
             paste(x, "~", paste0(names(efa_keys), collapse = " + ")),
             # Correlations with group factors
@@ -817,7 +834,8 @@ esem.from.mods <- function(
     conf_level = conf_level,
     check = check,
     save_out = save_out,
-    use_sam = TRUE
+    target = target,
+    use_sam = ifelse(!is.null(keys_e), TRUE, FALSE)
   )
   r2 <- do.call(
     rbind,

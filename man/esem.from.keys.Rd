@@ -23,9 +23,10 @@ esem.from.keys(
 
 esem.from.mods(
   data,
-  efa_fit,
+  keys_e = NULL,
   cfa_fit = NULL,
   bif_fit = NULL,
+  extra = NULL,
   fit_save = FALSE,
   fit_measures = "all",
   progress = TRUE,
@@ -34,7 +35,8 @@ esem.from.mods(
   conf_level = 0.95,
   name = "esem",
   check = FALSE,
-  save_out = FALSE
+  save_out = FALSE,
+  efa_fit = NULL
 )
 }
 \arguments{
@@ -117,13 +119,20 @@ If \code{FALSE}, nothing is saved.
 Selecting \code{save_out = TRUE} enables the function to not rerun models next
 time if \code{check = TRUE} and nothing has changed in the meantime.}
 
-\item{efa_fit}{A fitted lavaan object of an EFA model.}
-
 \item{cfa_fit}{A named list of fitted lavaan objects of CFA models.
 Can be \code{NULL} if \code{bif_fit} is not \code{NULL}.}
 
 \item{bif_fit}{A named list of fitted lavaan objects of bifactor models.
 Can be \code{NULL} if \code{cfa_fit} is not \code{NULL}.}
+
+\item{efa_fit}{A fitted lavaan object of an EFA model.
+If both \code{keys_e} and \code{efa_fit} are specified, then \code{efa_fit} will be ignored.
+Including only \code{efa_fit} indicates that EFA parameters should be fixed to
+their measurement model values.
+Including \code{keys_e} indicates that EFA parameters should be estimated with
+\code{sam()}.
+These methods should result in the same point estimates but will result in
+more appropriate standard errors and confidence intervals for \code{keys_e}.}
 }
 \value{
 Returns a list of length 4 (if \code{fit_save = FALSE}) or
@@ -148,20 +157,27 @@ The functions are designed to determine how well a broad instrument, such as
 the BFI-2 (Soto & John, 2017) or the HEXACO-PI (Lee & Ashton, 2004) can
 describe scales' variance.
 
-\code{esem.from.keys()} takes keys lists as inputs and \code{esem.from.mods()} takes
-fitted measurement models as inputs.
-To prevent interpretational confounding (Burt, 1976), \code{esem.from.keys()} uses
-Rosseel and Loh's (2022) "Structural-After-Measurement" (SAM) method and
-\code{esem.from.mods()} uses Burt's (1976) 2-stage procedure.
-In general, \code{esem.from.keys()} should be used for CFA measurement models and
-\code{esem.from.mods()} should be used for bi-factor measurement models, which are
-not supported in \code{esem.from.keys()} (see the Bi-factor Measurement Models
-section).
+\code{esem.from.keys()} takes keys lists as inputs and \code{esem.from.mods()} takes as
+inputs keys for the EFA and fitted measurement models for CFA and bi-factor
+model.
+
+To prevent interpretational confounding (Burt, 1976), both functions
+primarily use Rosseel and Loh's (2022) "Structural-After-Measurement" (SAM)
+method. However, the SAM method does not currently work for bi-factor models
+and, so bi-factor measurement model parameters are fixed in
+\code{esem.from.mods()} and bi-factor models are not available for
+\code{esem.from.keys()}.
+For legacy reasons, \code{efa_fit} is an optional argument in \code{esem.from.mods()}.
+Including it results in EFA parameter values being fixed.
+It is strongly recommended not to leave \code{efa_fit = NULL}.
+
+Either function can be used whenever only single-factor models are included.
+\code{esem.from.mods()} must be used for bi-factor models.
 
 The SAM method includes "local" and "global" versions (see the
 Interpretational Confounding section).
 Although Local SAM is preferable in most circumstances, as implemented in
-lavaan it currently (as at version 0.7-2) incorrectly sets ESEM factor
+lavaan it currently (as at version 0.7-4) incorrectly sets ESEM factor
 covariances as equal, so it is not appropriate for \code{esem.from.keys()}.
 Therefore, \code{esem.from.keys()} uses Global SAM.
 
@@ -175,7 +191,7 @@ For further details on how this works, see the \code{\link[=sem.check]{sem.check
 documentation.
 
 When using \code{esem.from.keys()} with \code{fit_save = TRUE}, lavaan will produce a
-warning for every fit calculation (at version 0.7-2).
+warning for every fit calculation (at version 0.7-4).
 The warning notes that, "the behaviour of fit measures in this context has
 not been studied, and they should be interpreted with caution."
 As fit statistics are used to determine if a model approximates a complete
@@ -254,33 +270,33 @@ their measurement.
 \section{Bi-factor Measurement Models}{
 
 
-Bi-factor models are not currently supported in \code{esem.from.keys()}.
-\code{\link[lavaan:sam]{lavaan::sam()}}---the lavaan function that implements the SAM method---
-currently treats all latent variables that are not in a regression path in
-the structural model as unrelated to the other factors.
-Given regressing the general factor of a bi-factor model on EFA factors
-requires the group factors to correlate with the EFA factors,
-\code{\link[lavaan:sam]{lavaan::sam()}} is currently inappropriate for bi-factor models predicted by
-ESEM factors (as at lavaan version 0.7-2).
+\code{\link[lavaan:sam]{lavaan::sam()}}---the lavaan function that implements the SAM method--does
+not currently work with bi-factor models when a bi-factor factor is an
+outcome--as is the case here.
+Bi-factor models require orthogonal relationships between the general and
+group factors and when a factor is an outcome of a regression in a structural
+model, it is not possible to include such a constraint because the
+instructions normally used to do so instead constrain residual variance.
+There currently no way to tell \code{\link[lavaan:sam]{lavaan::sam()}} to change how the factor name
+is interpretated between the measurement and structural steps.
 
-As a result, \code{esem.from.mods()} should be used whenever bi-factor models are
-included. Note, however, that the solution to interpretational confounding
-means that standard errors and fit statistics will be biased, so inferring
-precise p-values, determining an optimal model, or checking that a model
-surpasses some cut-off of "good fit" should only be used with care.
-Instead, the function is intended to allow variables to be regressed on EFA
-factors with much better measurement than would be achieved with aggregate
-scores.
+As a result, bi-factor measurement models are specified with fixed parameter
+values per Burt's method, and the EFA parameters are freely estimated
+with the \code{\link[lavaan:sam]{lavaan::sam()}} function.
+This means that standard errors and fit statistics are biased, but it is
+preferable to using Burt's method in its entirety, so is the least worst
+option.
 
-Bi-factor models do come with a further complication---they require
-orthogonal relationships between the general and group factors.
-When a factor is an outcome of a regression in a structural model, it is not
-possible to include such a constraint because the instructions normally used
-to do so will constrain residual variance instead.
-However, given the 2-stage procedure is employed, there is little room for
-measurement models to change to allow factor correlations to change.
-As a result, the parameter can be relaxed, and implied correlations between
-the group and general factors should remain close to zero.
+Bi-factor models do come with a further complication. Because of the
+orthogonal requirement between the general and group factors, it is not
+possible to explicitly preserve the orthogonal relationship between the
+general and group factors in the structural model.
+However, given the parameters from the measurement model are fixed in the
+structural model, there is little room for measurement model parameters to
+change to allow factor correlations to change.
+As a result, the parameter can be relaxed for the structural model, and
+implied correlations between the group and general factors should remain
+close to zero.
 Given that \code{esem.from.mods()} already uses the 2-stage procedure, this method
 is employed when bi-factor models are used.
 }
@@ -320,10 +336,9 @@ esam_fit$b                    # Betas
 # Run 'esem.from.mods' models
 # First, create fitted objects to use as inputs
 cfa_fit <- cfa.from.keys(keys, BFIGritHope, fit_save = FALSE)
-efa_fit <- efa.from.keys(keys_e, BFIGritHope, fit_save = FALSE)
 # Run models
 esem_fit <- esem.from.mods(
-  efa_fit$fit, cfa_fit$fit, data = BFIGritHope, fit_save = FALSE
+  keys_e, cfa_fit$fit, data = BFIGritHope, fit_save = FALSE
 )
 # Examine results
 summary(esem_fit$fit$hope_a)  # Standard lavaan summary
