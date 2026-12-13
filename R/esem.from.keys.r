@@ -34,7 +34,14 @@
 # Defaults to `NULL` and should be `NULL` if only single factor models are
 # included.
 
-#' @param efa_fit A fitted lavaan object of an EFA model.
+#' @param efa_fit
+#' A fitted lavaan object of an EFA model.
+#' If both `keys_e` and `efa_fit` are specified, then `efa_fit` will be ignored.
+#' Including `efa_fit` indicates that EFA factors should be fixed to their
+#' measurement model values.
+#' Including `keys_e` indicates that these should be estimated with `sam()`.
+#' These methods should result in the same point estimates but will result in
+#' more appropriate standard errors and confidence intervals for `keys_e`.
 #' @param cfa_fit
 #' A named list of fitted lavaan objects of CFA models.
 #' Can be `NULL` if `bif_fit` is not `NULL`.
@@ -458,17 +465,26 @@ esem.from.keys <- function(
   }
 }
 
+
+
+
+
+
+
 #' @rdname esem.from.keys
 #' @export
 
 esem.from.mods <- function(
-    data, efa_fit, cfa_fit = NULL, bif_fit = NULL,
+    data, keys_e, cfa_fit = NULL, bif_fit = NULL, extra = NULL,
     fit_save = FALSE, fit_measures = "all", progress = TRUE,
     miss = "default", est = "default", conf_level = .95,
-    name = "esem", check = FALSE, save_out = FALSE
+    name = "esem", check = FALSE, save_out = FALSE, efa_fit = NULL
 ) {
   if (is.null(cfa_fit) & is.null(bif_fit)) {
     stop("At least one of 'cfa_fit' and 'bif_fit' must be specified.")
+  }
+  if (any(names(keys_e) == "")) {
+    stop("At least one element of 'keys_e' has an empty name.")
   }
   if (!is.null(cfa_fit)) {
     # Single model instead of list.
@@ -630,38 +646,101 @@ esem.from.mods <- function(
       )
     }
   }
-  efa_par <- parameterEstimates(efa_fit)
-  if (sum(efa_par$op == "|") > 0) {
-    stop(
-      paste(
-        "At least one element of 'efa_fit' is a model with ordinal",
-        "variables, which are not currently supported in",
-        "'esem.from.mods'. To use the function, re-run the input models",
-        "with all variables treated as continuous."
-      )
+  ####### Modified from sem.path #######
+  if (!is.null(extra)) {
+    # Removal all fixed values and parameter names; remove punctuation
+    extra_vars <- lapply(
+      extra,
+      function(y) {
+        tmp <- stringr::str_split(
+          gsub("((\\+|~~|~).*?(\\*))", " ", y), "\\+|~|=|\n| ", simplify = TRUE
+        )
+        tmp[tmp != ""]
+      }
+    )
+    extra_vars1 <- unique(unlist(extra_vars))
+    extra_vars2 <- extra_vars1[!extra_vars1 %in% unlist(c(keys, keys_e))]
+    if (length(extra_vars2) > 0) {
+      if (length(extra_vars2) > 1) {
+        stop(
+          paste0(
+            "The following items were found in 'extra' but do not match ",
+            "either a variable name in 'keys' or 'keys_e', or standard lavaan ",
+            "code.\n\n     ",
+            paste(extra_vars2, collapse = ", ")
+          )
+        )
+      } else {
+        stop(
+          paste0(
+            "'", extra_vars2, "' was found in 'extra' but does not match ",
+            "either a variable name in 'keys' or 'keys_e', or standard lavaan ",
+            "code."
+          )
+        )
+      }
+    }
+    ####### Modified from sem.path #######
+
+    mod_extra <- mapply(
+      k = keys, kn = names(keys),
+      FUN = function(k, kn) {
+        tmp <- mapply(
+          xv = extra_vars, x = extra,
+          FUN = function(xv, x) {
+            if (sum(!(xv %in% c(k, kn, unlist(keys_e), names(keys_e)))) == 0) {
+              x
+            } else ""
+          }
+        )
+        paste0(tmp[tmp != ""], collapse = "\n")
+      }
     )
   }
-  efa_par1 <-
-    efa_par[efa_par$op %in% c("=~", "~~"), c("lhs", "op", "rhs", "est")]
-  efa_mod <- paste(
-    efa_par1$lhs, efa_par1$op, efa_par1$est, "*", efa_par1$rhs, collapse = "\n"
-  )
-  efa_facs <- unique(efa_par$lhs[efa_par$op == "=~"])
-  efa_items <- unique(efa_par$rhs[efa_par$op == "=~"])
-  efa_keys0 <- as.data.frame(
-    t(
-      sapply(
-        efa_items,
-        function(x) {
-          tmp <- efa_par[efa_par$op == "=~" & efa_par$rhs == x, ]
-          unlist(tmp[abs(tmp$est) == max(abs(tmp$est)), c("lhs", "rhs")])
-        }
-      )
+  # efa_par <- parameterEstimates(efa_fit)
+  # if (sum(efa_par$op == "|") > 0) {
+  #   stop(
+  #     paste(
+  #       "At least one element of 'efa_fit' is a model with ordinal",
+  #       "variables, which are not currently supported in",
+  #       "'esem.from.mods'. To use the function, re-run the input models",
+  #       "with all variables treated as continuous."
+  #     )
+  #   )
+  # }
+  # efa_par1 <-
+  #   efa_par[efa_par$op %in% c("=~", "~~"), c("lhs", "op", "rhs", "est")]
+  # efa_mod <- paste(
+  #   efa_par1$lhs, efa_par1$op, efa_par1$est, "*", efa_par1$rhs, collapse = "\n"
+  # )
+  # efa_facs <- unique(efa_par$lhs[efa_par$op == "=~"])
+  # efa_items <- unique(efa_par$rhs[efa_par$op == "=~"])
+  # efa_keys0 <- as.data.frame(
+  #   t(
+  #     sapply(
+  #       efa_items,
+  #       function(x) {
+  #         tmp <- efa_par[efa_par$op == "=~" & efa_par$rhs == x, ]
+  #         unlist(tmp[abs(tmp$est) == max(abs(tmp$est)), c("lhs", "rhs")])
+  #       }
+  #     )
+  #   )
+  # )
+  # efa_keys <- sapply(
+  #   efa_facs, function(x) efa_keys0$rhs[efa_keys0$lhs == x], simplify = FALSE
+  # )
+
+  ####### Modified from efa.from.keys #######
+  target <- sapply(keys_e, function(y) ifelse(!unlist(keys_e) %in% y, 0, NA))
+  mod_efa <- paste(
+    paste0(
+      paste0('efa("', name, '")*', names(keys_e), collapse = " + "),
+      " =~\n",
+      paste(unlist(keys_e), collapse = " + ")
     )
   )
-  efa_keys <- sapply(
-    efa_facs, function(x) efa_keys0$rhs[efa_keys0$lhs == x], simplify = FALSE
-  )
+  ####### Modified from efa.from.keys #######
+
   if (!is.null(cfa_fit)) {
     mods_cfa <- sapply(
       names(cfa_keys),
@@ -669,12 +748,12 @@ esem.from.mods <- function(
         x0 <- cfa_par[[x]]
         x1 <- x0[x0$op %in% c("=~", "~~"), c("lhs", "op", "rhs", "est")]
         x2 <- x1[!(x == x1$lhs & x == x1$rhs), ]
-        x3 <- paste0(paste(x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n"))
+        x3 <- paste0(paste(x2$lhs, x2$op, x2$rhs, collapse = "\n"))
         paste0(
           c(
-            efa_mod,
+            mod_efa,
             x3,
-            paste(x, "~", paste0(names(efa_keys), collapse = " + "))
+            paste(x, "~", paste0(names(keys_e), collapse = " + "))
           ),
           collapse = "\n"
         )
@@ -693,7 +772,7 @@ esem.from.mods <- function(
         groupf <- unique(x0$lhs[x0$op == "=~" & !(x0$lhs %in% x)])
         paste0(
           c(
-            efa_mod, x3,
+            mod_efa, x3,
             # Regression
             paste(x, "~", paste0(names(efa_keys), collapse = " + ")),
             # Correlations with group factors
@@ -737,7 +816,8 @@ esem.from.mods <- function(
     ordered = NULL,
     conf_level = conf_level,
     check = check,
-    save_out = save_out
+    save_out = save_out,
+    use_sam = TRUE
   )
   r2 <- do.call(
     rbind,
