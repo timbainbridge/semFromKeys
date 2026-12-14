@@ -34,15 +34,17 @@
 # Defaults to `NULL` and should be `NULL` if only single factor models are
 # included.
 
-#' @param efa_fit
+#' @param efa_fit `r lifecycle::badge("deprecated")`
+#' In general, `keys_e` should be used instead of `efa_fit`.
 #' A fitted lavaan object of an EFA model.
 #' If both `keys_e` and `efa_fit` are specified, then `efa_fit` will be ignored.
 #' Including only `efa_fit` indicates that EFA parameters should be fixed to
 #' their measurement model values.
 #' Including `keys_e` indicates that EFA parameters should be estimated with
 #' `sam()`.
-#' These methods should result in the same point estimates but will result in
-#' more appropriate standard errors and confidence intervals for `keys_e`.
+#' These methods should result in similar point estimates but using `keys_e`
+#' will result in more appropriate standard errors and confidence intervals than
+#' `efa_fit`.
 #' @param cfa_fit
 #' A named list of fitted lavaan objects of CFA models.
 #' Can be `NULL` if `bif_fit` is not `NULL`.
@@ -493,6 +495,35 @@ esem.from.mods <- function(
     miss = "default", est = "default", conf_level = .95,
     name = "esem", check = FALSE, save_out = FALSE, efa_fit = NULL
 ) {
+  rlang::warn(
+    paste(
+      "'esem.from.mods()' uses the SAM method instead of Burt's method as of",
+      "version 0.6.0.9018.",
+      "\nPoint estimates should be very similar but standard errors,",
+      "confidence intervals, and p-values will be slightly different but",
+      "improved.",
+      if (!is.null(bif_fit)) {
+        paste(
+          "\nFor bi-factor models, a 'Partial' SAM method is employed that",
+          "fixes bi-factor model parameters to their measurement model values",
+          "(as per Burt's method), but leaves EFA parameters to be estimated",
+          "by lavaan's 'sam()' function (see '?esem.from.mods')."
+        )
+      }
+    ),
+    .frequency = "once",
+    .frequency_id = "esem_SAM_adopted"
+  )
+  if (!is.null(efa_fit)) {
+    lifecycle::deprecate_warn(
+      when = "0.6.9018",
+      what = "esem.from.keys(efa_fit)",
+      details = paste(
+        "'efa_fit' has been superseded by 'keys_e' and may be removed in the",
+        "future. See '?esem.from.mods' for details."
+      )
+    )
+  }
   if (is.null(cfa_fit) & is.null(bif_fit)) {
     stop("At least one of 'cfa_fit' and 'bif_fit' must be specified.")
   }

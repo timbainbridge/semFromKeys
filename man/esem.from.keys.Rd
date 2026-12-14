@@ -125,14 +125,17 @@ Can be \code{NULL} if \code{bif_fit} is not \code{NULL}.}
 \item{bif_fit}{A named list of fitted lavaan objects of bifactor models.
 Can be \code{NULL} if \code{cfa_fit} is not \code{NULL}.}
 
-\item{efa_fit}{A fitted lavaan object of an EFA model.
+\item{efa_fit}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+In general, \code{keys_e} should be used instead of \code{efa_fit}.
+A fitted lavaan object of an EFA model.
 If both \code{keys_e} and \code{efa_fit} are specified, then \code{efa_fit} will be ignored.
 Including only \code{efa_fit} indicates that EFA parameters should be fixed to
 their measurement model values.
 Including \code{keys_e} indicates that EFA parameters should be estimated with
 \code{sam()}.
-These methods should result in the same point estimates but will result in
-more appropriate standard errors and confidence intervals for \code{keys_e}.}
+These methods should result in similar point estimates but using \code{keys_e}
+will result in more appropriate standard errors and confidence intervals than
+\code{efa_fit}.}
 }
 \value{
 Returns a list of length 4 (if \code{fit_save = FALSE}) or
