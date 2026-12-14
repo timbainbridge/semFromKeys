@@ -7,7 +7,8 @@
 sem.path(
   path,
   data,
-  cfa_fit,
+  cfa_fit = NULL,
+  bif_fit = NULL,
   extra = NULL,
   fit_save = TRUE,
   fit_measures = "all",

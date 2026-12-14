@@ -137,65 +137,151 @@
 #' sem_fit$fit_measures  # Fit measures
 
 sem.path <- function(
-    path, data, cfa_fit, extra = NULL,
+    path, data, cfa_fit = NULL, bif_fit = NULL, extra = NULL,
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
     miss = "default", est = "default", conf_level = .95,
     name = "sam", check = FALSE, save_out = FALSE
 ) {
 
   ##### Below adapted from esem.from.mods() #####
-  if (!is.list(cfa_fit) & inherits(cfa_fit, "lavaan")) {
-    cfa_fit <- list(factor = cfa_fit)
-  }
-  if (sum(sapply(cfa_fit, function(x) !inherits(x, "lavaan"))) > 0) {
-    stop(
-      paste0(
-        "The below elements of 'cfa_fit' are not objects of type lavaan.",
-        "\n    ",
+  if (!is.null(cfa_fit)) {
+    if (!is.list(cfa_fit) & inherits(cfa_fit, "lavaan")) {
+      cfa_fit <- list(factor = cfa_fit)
+    }
+    if (sum(sapply(cfa_fit, function(x) !inherits(x, "lavaan"))) > 0) {
+      stop(
         paste0(
-          names(cfa_fit)[sapply(cfa_fit, function(x) !inherits(x, "lavaan"))],
-          collapse = "\n    "
+          "The below elements of 'cfa_fit' are not objects of type lavaan.",
+          "\n    ",
+          paste0(
+            names(cfa_fit)[sapply(cfa_fit, function(x) !inherits(x, "lavaan"))],
+            collapse = "\n    "
+          )
         )
       )
-    )
+    }
   }
-  cfa_par <- sapply(cfa_fit, parameterEstimates, simplify = FALSE)
-  cfa_keys <- sapply(cfa_par, function(x) x$rhs[x$op == "=~"])
-  cfa_names <- sapply(
-    cfa_par,
-    function(x) {
-      x1 <- unique(x$lhs[x$op == "=~"])
-      if (length(x1) > 1) {
-        stop(
+  if (!is.null(bif_fit)) {
+    # Single model instead of list.
+    if (!is.list(bif_fit) & inherits(bif_fit, "lavaan")) {
+      bif_fit <- list(bifactor = bif_fit)
+    }
+    if (sum(sapply(bif_fit, function(x) !inherits(x, "lavaan"))) > 0) {
+      stop(
+        paste0(
+          "The below elements of 'bif_fit' are not objects of type lavaan.",
+          "\n    ",
+          paste0(
+            names(bif_fit)[sapply(bif_fit, function(x) !inherits(x, "lavaan"))],
+            collapse = "\n    "
+          )
+        )
+      )
+    }
+  }
+  if (!is.null(cfa_fit)) {
+    cfa_par <- sapply(cfa_fit, parameterEstimates, simplify = FALSE)
+    cfa_keys <- sapply(cfa_par, function(x) x$rhs[x$op == "=~"])
+    cfa_names <- sapply(
+      cfa_par,
+      function(x) {
+        x1 <- unique(x$lhs[x$op == "=~"])
+        if (length(x1) > 1) {
+          stop(
+            paste(
+              "A CFA containing more than one latent variable has been found.",
+              "Currently, the function only supports CFAs included in separate",
+              "models.\n    ",
+              paste(x1, collapse = "\n    ")
+            )
+          )
+        }
+        return(x1)
+      }
+    )
+    names(cfa_fit) <- names(cfa_par) <- names(cfa_keys) <- cfa_names
+    if (sum(sapply(cfa_par, function(x) sum(x$op == "|") > 0)) > 0) {
+      warning(
+        paste(
+          "At least one element of 'cfa_fit' is a model with ordinal",
+          "variables, which are not currently supported in 'sem.path'.",
+          "The model treated all variables as continuous."
+        )
+      )
+    }
+    if (sum(table(names(cfa_keys)) > 1) > 0) {
+      stop(
+        paste(
+          "At least two different models in 'cfa_fit' have factors with the",
+          "same name.",
+          "Please ensure that all factor names are unique."
+        )
+      )
+    }
+  }
+  if (!is.null(bif_fit)) {
+    bif_par <- sapply(bif_fit, parameterEstimates, simplify = FALSE)
+    bif_keys <- lapply(bif_par, function(x) unique(x$rhs[x$op == "=~"]))
+    bif_b_keys <- lapply(bif_par, function(x) unique(x$lhs[x$op == "=~"]))
+    bif_names <- mapply(
+      x = bif_par, y = bif_keys,
+      FUN = function(x, y) {
+        tmp <- table(x$lhs[x$op == "=~" & x$rhs %in% y])
+        names(tmp)[tmp == max(tmp)]
+      }
+    )
+    names(bif_par) <- bif_names
+    lapply(
+      bif_par,
+      function(x) {
+        if (sum(x$op == "|") > 0) {
+          stop(
+            paste(
+              "At least one element of 'bif_fit' is a model with ordinal",
+              "variables, which are not currently supported in",
+              "'esem.from.mods'. To use the function, re-run the input models",
+              "with all variables treated as continuous."
+            )
+          )
+        }
+      }
+    )
+    if (!is.null(names(bif_fit))) {
+      if (sum(names(bif_fit) != bif_names) > 0) {
+        warning(
           paste(
-            "A CFA containing more than one latent variable has been found.",
-            "Currently, the function only supports CFAs included in separate",
-            "models.\n    ",
-            paste(x1, collapse = "\n    ")
+            "The names of 'bif_fit' do not match the general factor names.",
+            "Names of returned objects are based on factor names",
+            "so they will not match the names of 'bif_fit'."
           )
         )
       }
-      return(x1)
     }
-  )
-  names(cfa_fit) <- names(cfa_par) <- names(cfa_keys) <- cfa_names
-  if (sum(sapply(cfa_par, function(x) sum(x$op == "|") > 0)) > 0) {
-    warning(
-      paste(
-        "At least one element of 'cfa_fit' is a model with ordinal",
-        "variables, which are not currently supported in 'sem.path'.",
-        "The model treated all variables as continuous."
+    names(bif_keys) <- bif_names
+    if (sum(table(names(bif_keys)) > 1) > 0) {
+      stop(
+        paste(
+          "At least two different models in 'bif_fit' have general factors",
+          "with the same name.",
+          "Please ensure that all factor names are unique."
+        )
       )
-    )
+    }
   }
-  if (sum(table(names(cfa_keys)) > 1) > 0) {
-    stop(
-      paste(
-        "At least two different models in 'cfa_fit' have factors with the",
-        "same name.",
-        "Please ensure that all factor names are unique."
+  if (!is.null(cfa_fit) & !is.null(bif_fit)) {
+    if (sum(names(cfa_keys) %in% names(bif_keys)) > 0) {
+      stop(
+        paste(
+          "The following models in 'cfa_fit' have identically named",
+          "factor(s) in 'bif_fit':\n    ",
+          paste(
+            names(cfa_fit)[names(cfa_fit) %in% names(bif_fit)], collapse = "\n"
+          ),
+          "\n\n  Please ensure that CFA factors and bifactor general factors",
+          "have unique names."
+        )
       )
-    )
+    }
   }
   ##### Above adapted from esem.from.mods() #####
 
@@ -207,15 +293,7 @@ sem.path <- function(
   y_vars <-
     unlist(sapply(path_vars, function(x) x[grep(paste0(x, "( |)~"), path)]))
   x_vars <- path_vars[!path_vars %in% y_vars]
-  if (!is.null(extra)) {
-    # Removal all fixed values and parameter names
-    extra_vars0 <- gsub("((\\+|~~|~).*?(\\*))", " ", extra)
-    # Remove punctuation
-    extra_vars1 <- gsub("\\+|~|\n", " ", extra_vars0)
-    extra_vars2 <- unique(unlist(stringr::str_split(extra_vars1, " +")))
-    extra_vars <- extra_vars2[!extra_vars2 %in% c(x_vars, y_vars)]
-  }
-  items_s <- path_vars[!path_vars %in% names(cfa_fit)]
+  items_s <- path_vars[!path_vars %in% c(names(cfa_fit), names(bif_fit))]
   if (length(items_s) > 0) {
     item_miss <- items_s[!items_s %in% names(data)]
     if (length(item_miss) > 0) {
@@ -226,23 +304,27 @@ sem.path <- function(
         )
       )
     }
-  }
-  if (length(items_s) > 0) {
-    item_in_cfa <- items_s[items_s %in% unlist(cfa_keys)]
-    if (length(item_in_cfa) > 0) {
+    item_in_mm <- items_s[items_s %in% c(unlist(cfa_keys), unlist(bif_fit))]
+    if (length(item_in_mm) > 0) {
       stop(
         paste0(
-          "'", item_in_cfa[1], "' is a structural variable but is also an ",
-          "item in a CFA model. ",
-          "Items that contribute to a CFA measurement model cannot ",
-          "also be a structural variable."
+          "'", item_in_mm[1], "' is a structural variable but is also an ",
+          "item in a CFA or bi-factor measurement model. ",
+          "Items that contribute to a measurement model cannot also be a ",
+          "structural variable in 'sem.path()'."
         )
       )
     }
   }
   if (!is.null(extra)) {
+    # Removal all fixed values and parameter names
+    extra_vars0 <- gsub("((\\+|~~|~).*?(\\*))", " ", extra)
+    # Remove punctuation
+    extra_vars1 <- gsub("\\+|~|\n", " ", extra_vars0)
+    extra_vars2 <- unique(unlist(stringr::str_split(extra_vars1, " +")))
+    extra_vars <- extra_vars2[!extra_vars2 %in% c(x_vars, y_vars)]
     if (length(extra_vars) > 0) {
-      items_m <- extra_vars[!extra_vars %in% names(cfa_keys)]
+      items_m <- extra_vars[!extra_vars %in% c(names(cfa_keys), bif_b_keys)]
       items <- c(items_s, items_m)
       if (length(items_m) > 0) {
         item_miss_m <- items_m[!items_m %in% names(data)]
@@ -277,29 +359,60 @@ sem.path <- function(
   } else {
     x_cors <- NULL
   }
+  # Any bi-factor factors in y?
+  bif_y <- sapply(bif_b_keys, function(y) y[y %in% y_vars])
   # Full structural model
-  mod0 <- paste0(
-    sapply(
-      cfa_par,
-      function(x) {
-        x <- x[x$op %in% "=~", ]
-        i <- unique(x$lhs[x$op == "=~"])
-        xi <- lapply(i, function(y) x$rhs[x$lhs == y])
-        paste(
-          mapply(
-            function(j, k) paste(j, "=~", paste(k, collapse = " + ")),
-            j = i, k = xi, SIMPLIFY = FALSE
-          ),
-          collapse = "\n"
-        )
-      }
-    ),
-    collapse = "\n"
-  )
-  mod1 <- paste0(mod0, "\n", x_cors, "\n", path, "\n", extra)
+  if (!is.null(cfa_fit)) {
+    mod_cfa <- paste0(
+      sapply(
+        cfa_par,
+        function(x) {
+          x <- x[x$op %in% "=~", ]
+          i <- unique(x$lhs[x$op == "=~"])
+          xi <- lapply(i, function(y) x$rhs[x$lhs == y])
+          paste(
+            mapply(
+              function(j, k) paste(j, "=~", paste(k, collapse = " + ")),
+              j = i, k = xi, SIMPLIFY = FALSE
+            ),
+            collapse = "\n"
+          )
+        }
+      ),
+      collapse = "\n"
+    )
+  } else {
+    mod_cfa <- NULL
+  }
+  if (!is.null(bif_fit)) {
+    mod_bif <- paste0(
+      mapply(
+        x = bif_par, y = bif_y,
+        FUN = function(x, y) {
+          if (length(y) > 0) {
+            x1 <- x[x$op == "=~" |
+                      (x$op == "~~" & !(x$lhs %in% y | x$rhs %in% y)), ]
+            x2 <- x[x$op == "~~" & (x$lhs %in% y | x$rhs %in% y), ]
+            paste0(
+              paste(x1$lhs, x1$op, x1$est, "*", x1$rhs, collapse = "\n"),
+              "\n",
+              paste(x2$lhs, x2$op, x2$rhs, collapse = "\n")
+            )
+          } else {
+            x1 <- x[x$op == "=~", ]
+            paste(x1$lhs, x1$op, x1$rhs, collapse = "\n")
+          }
+        }
+      ),
+      collapse = "\n"
+    )
+  } else {
+    mod_bif <- NULL
+  }
+  mod1 <- paste0(c(mod_cfa, mod_bif, x_cors, path, extra), collapse = "\n")
   mod <- list(mod1)
   names(mod) <- name
-  keys_s <- list(c(unlist(cfa_keys), items))
+  keys_s <- list(c(unlist(cfa_keys), unlist(bif_keys), items))
   names(keys_s) <- name
   fit <- sem.check(
     mod, data = data, keys_s = keys_s,
