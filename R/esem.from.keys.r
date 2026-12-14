@@ -499,17 +499,15 @@ esem.from.mods <- function(
     paste(
       "'esem.from.mods()' uses the SAM method instead of Burt's method as of",
       "version 0.6.0.9018.",
-      "\nPoint estimates should be very similar but standard errors,",
-      "confidence intervals, and p-values will be slightly different but",
-      "improved.",
       if (!is.null(bif_fit)) {
         paste(
           "\nFor bi-factor models, a 'Partial' SAM method is employed that",
           "fixes bi-factor model parameters to their measurement model values",
           "(as per Burt's method), but leaves EFA parameters to be estimated",
-          "by lavaan's 'sam()' function (see '?esem.from.mods')."
+          "by lavaan's 'sam()' function."
         )
-      }
+      },
+      "\nSee '?esem.from.mods' for details."
     ),
     .frequency = "once",
     .frequency_id = "esem_SAM_adopted"
@@ -520,7 +518,7 @@ esem.from.mods <- function(
       what = "esem.from.keys(efa_fit)",
       details = paste(
         "'efa_fit' has been superseded by 'keys_e' and may be removed in the",
-        "future. See '?esem.from.mods' for details."
+        "future.\nSee '?esem.from.mods' for details."
       )
     )
   }

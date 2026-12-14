@@ -236,10 +236,7 @@ r2.change <- function(
   rlang::warn(
     paste(
       "'r2.change()' uses the SAM method instead of Burt's method as of",
-      "version 0.6.0.9017 (0.6.1 on CRAN).",
-      "\nPoint estimates and bootstrap confidence intervals should be",
-      "identical but standard errors, confidence intervals, and p-values will",
-      "now be unbiased."
+      "version 0.6.0.9017.\nSee '?r2.change' for details."
     ),
     .frequency = "once",
     .frequency_id = "r2_SAM_adopted"
