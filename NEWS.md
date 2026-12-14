@@ -2,7 +2,9 @@
 
 * Items included as single item X or Z variables in `r2.change()` are now correctly correlated with all other X and Z variables.
 * `sem.cor()` now uses SAM (`lavaan::sam()`) instead of Burt's method when `nagy = FALSE`, resulting in unbiased standard errors, confidence intervals, and p-values. Users will be warned of the change once per session when running `sem.cor()` with `nagy = FALSE`.
-* `r2.change()` now uses SAM instead of Burt's method. $\DeltaR^2$ results should be identical, but structural parameter estimates will now have unbiased standard errors, confidence intervals, and p-values. Users will be warned of the change once per session when running `r2.change()`.
+* `r2.change()` now uses SAM instead of Burt's method. $\DeltaR^2$ results should be very similar, but structural parameter estimates will now have unbiased standard errors, confidence intervals, and p-values. Users will be warned of the change once per session when running `r2.change()`.
+* `esem.from.mods()` now uses SAM instead of Burt's method for CFA models and uses a partial SAM method for bi-factor models. Users will be warned of the change once per session.
+* The `lifecycle` package has been enabled for `semFromKeys` and the `efa_fit` argument in `esem.from.mods()` has been deprecated.
 * A warning has been added to `sem.cor()` when `nagy = TRUE`, letting users know that the default will change to `nagy = FALSE` not before 31-03-2027.
 * Confidence interval levels can now be adjusted in structural models with the `conf_level` argument.
 * Specification of `est` now allows different estimators for models with and without ordinal variables (principally for `r2.change()`).
@@ -13,7 +15,7 @@
 * Correlated residuals are now excluded from structural output for `r2.change()`.
 * Legacy saved parameter estimate objects are now found by both `check.cache()` and `sem.check()`, instead of just `check.cache()`, avoiding an error.
 * `cache.setup()` and `cache.clean()` are now included in the same help file.
-* Suppressed the warning, "Browne's test is not available (yet) when non-linear equality constraints are involved", that occurred for all models with standard options in `sem.cor()` that was not useful to `semFromKeys` users.
+* Suppressed the warning, "Browne's test is not available (yet) when non-linear equality constraints are involved", that occurred for all models with standard options in `sem.cor()` and that was not useful to `semFromKeys` users.
 * The `sem.path()` title is now correct.
 
 # semFromKeys 0.6.0
