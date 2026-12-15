@@ -15,6 +15,7 @@
 #' `boot:::norm.inter` copied from `boot`.
 #'
 #' @inheritParams sem.check
+#' @inheritParams sem.cor item_rel
 #' @param X A string of the name of the the variable being tested.
 #' @param Y A string of the name of the outcome variable.
 #' @param Z
@@ -48,6 +49,12 @@
 #' A string or vector of strings of lavaan code to be appended to the model.
 #' The argument can be used to set constraints, fix parameters to specific
 #' values, or allow correlations between item residuals.
+#' @param items
+#' A vector of single-item indicators.
+#' Only required to specify item reliabilities of length greater than 1
+#' (see `item_rel`).
+#' Otherwise, items can be specified in X, Y, or Z.
+#' Irrelevant if `item_rel = NULL` or if the length of `item_rel` is 1.
 #' @param boot_ci
 #' Numeric or `NULL`.
 #' If numeric, the confidence interval proportion for bootstrap CIs; must be
@@ -228,6 +235,7 @@
 
 r2.change <- function(
     data, X, Y, Z, keys, keys_g = NULL, keys_b = NULL, extra = NULL,
+    item_rel = NULL, items = NULL,
     boot = NULL, conf_level = .95, seed = NULL,
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
     std.lv = TRUE, miss = "default", est = "default", ordered = NULL,
@@ -283,6 +291,25 @@ r2.change <- function(
   if (!is.numeric(conf_level) | conf_level <= 0 | conf_level >= 1) {
     stop("'conf_level' must be numeric between 0 and 1.")
   }
+  if (length(item_rel) > 1) {
+    if (length(item_rel) != length(items)) {
+      stop(
+        paste(
+          "When 'item_rel' is greater than length 1, 'items' must be specified",
+          "and the same length as 'item_rel'."
+        )
+      )
+    }
+  }
+  if ((!is.null(item_rel) | length(item_rel) == 1) & !is.null(items)) {
+    warning(
+      paste(
+        "'items' is only used to match 'item_rel' with items when 'item_rel'",
+        "is greater than length 1.",
+        "\n  Therefore, 'items' was ignored."
+      )
+    )
+  }
   if (!is.null(boot)) {
     if (is.null(boot_ci)) {
       boot_ci <- conf_level
@@ -310,12 +337,44 @@ r2.change <- function(
       )
     }
   }
+  # To keep items (below) separate from user specified items (items_sp)
+  if (!is.null(items)) {
+    items_sp <- items
+  } else {
+    items_sp <- NULL
+  }
   # Only keep required models
   keys_g <- keys_g[names(keys_g) %in% c(X, Y, Z)]
   keys_b <- keys_b[names(keys_b) %in% c(X, Y, Z)]
   keys_c <- keys[names(keys) %in% c(X, Y, Z) &
                    !names(keys) %in% c(names(keys_g), names(keys_b))]
   items <- c(X, Y, Z)[c(X, Y, Z) %in% names(data)]
+  if (length(item_rel) > 1) {
+    if (any(!items %in% items_sp)) {
+      item_ns <- items[!items %in% items_sp]
+      stop(
+        paste0(
+          "'", item_ns[1], "' was included in X, Y, or Z, but was not ",
+          "specified in 'items'.",
+          "\nEnsure that all measurement models were included and all items ",
+          "were included in 'items' correctly."
+        )
+      )
+    }
+  }
+  if (!is.null(items_sp)) {
+    if (length(items) != length(items_sp)) {
+      warning(
+        paste(
+          "More items are listed in 'items' than are included in X, Y, or Z.",
+          "\nIf this is not expected check that all items are in X, Y, and Z",
+          "as appropriate."
+        )
+      )
+      items_in <- which(items %in% items_sp)
+      item_rel <- item_rel[items_in]
+    }
+  }
   items_o <- items[items %in% ordered]
   if (length(items_o) > 0) {
     if (items_o %in% c(X, Z)) {
@@ -515,7 +574,32 @@ r2.change <- function(
     ),
     collpse = ""
   )
-  mods_i <- sapply(items, function(i) paste0(i, "_l =~ ", i))
+  if (is.null(item_rel)) {
+    mods_i <- sapply(items, function(i) paste0(i, "_l =~ ", i))
+  } else {
+    mods_i <- mapply(
+      i = items, is = seq_along(items),
+      FUN = function(i, is) {
+        i_l <- paste0(i, "_l")
+        if (length(item_rel) == length(items) & length(item_rel) > 1) {
+          uv <- 1 - item_rel[i]
+          cv <- item_rel[i]
+        } else {
+          uv <- 1 - item_rel
+          cv <- item_rel
+        }
+        paste(
+          c(
+            paste0(i_l, " =~ 1 * ", i),
+            paste0(i_l, " ~~ cv", is, " * ", i_l),
+            paste0(i, " ~~ uv", is, " * ", i),
+            paste0("uv", is, " == cv", is, " * ", uv / cv)
+          ),
+          collapse = "\n"
+        )
+      }
+    )
+  }
   base_m <- as.list(
     paste0(
       if (!is.null(keys_c)) {paste(paste(mods_c, collapse = "\n"), "\n")},

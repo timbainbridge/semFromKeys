@@ -13,6 +13,8 @@ r2.change(
   keys_g = NULL,
   keys_b = NULL,
   extra = NULL,
+  items = NULL,
+  item_rel = NULL,
   boot = NULL,
   conf_level = 0.95,
   seed = NULL,
@@ -59,6 +61,11 @@ Leave \code{keys_b = NULL} when no bi-factor models are required.}
 \item{extra}{A string or vector of strings of lavaan code to be appended to the model.
 The argument can be used to set constraints, fix parameters to specific
 values, or allow correlations between item residuals.}
+
+\item{items}{A vector of single-item indicators.
+Only required to specify item reliabilities of length greater than 1
+(see \code{item_rel}).
+Otherwise, items can be specified in X, Y, or Z.}
 
 \item{boot}{Numeric or \code{NULL}.
 If \code{NULL}, then bootstrap confidence intervals are not calculated.
