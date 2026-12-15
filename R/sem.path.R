@@ -11,6 +11,10 @@
 #' lavaan code.
 #' @param cfa_fit
 #' A named list of fitted lavaan objects of CFA models.
+#' Can be `NULL` if `bif_fit` is not `NULL`.
+#' @param bif_fit
+#' A named list of fitted lavaan objects of bi-factor models.
+#' Can be `NULL` if `cfa_fit` is not `NULL`.
 #' @param name
 #' A string indicating a subdirectory where model outputs will be saved when
 #' `save_out = TRUE` and checked against when `check = TRUE`.
@@ -222,7 +226,6 @@ sem.path <- function(
   if (!is.null(bif_fit)) {
     bif_par <- sapply(bif_fit, parameterEstimates, simplify = FALSE)
     bif_keys <- lapply(bif_par, function(x) unique(x$rhs[x$op == "=~"]))
-    bif_b_keys <- lapply(bif_par, function(x) unique(x$lhs[x$op == "=~"]))
     bif_names <- mapply(
       x = bif_par, y = bif_keys,
       FUN = function(x, y) {
@@ -231,6 +234,8 @@ sem.path <- function(
       }
     )
     names(bif_par) <- bif_names
+    bif_b_keys <- lapply(bif_par, function(x) unique(x$lhs[x$op == "=~"]))
+    bif_groups <- unlist(bif_b_keys)[!unlist(bif_b_keys) %in% names(bif_b_keys)]
     lapply(
       bif_par,
       function(x) {
@@ -267,6 +272,9 @@ sem.path <- function(
         )
       )
     }
+  } else {
+    bif_b_keys <- NULL
+    bif_keys <- NULL
   }
   if (!is.null(cfa_fit) & !is.null(bif_fit)) {
     if (sum(names(cfa_keys) %in% names(bif_keys)) > 0) {
@@ -289,11 +297,24 @@ sem.path <- function(
   path_vars0 <- gsub("((\\+|~~|~).*?(\\*))", " ", path)
   # Remove punctuation
   path_vars1 <- gsub("\\+|~|\n", " ", path_vars0)
-  path_vars <- unique(unlist(stringr::str_split(path_vars1, " +")))
+  path_vars2 <- unique(unlist(stringr::str_split(path_vars1, " +")))
+  path_vars <- path_vars2[path_vars2 != ""]
+  if (sum(path_vars %in% bif_groups) > 0) {
+    pvg <- path_vars[path_vars %in% bif_groups]
+    warning(
+      paste(
+        "A bi-factor group factor is included as a path variable.",
+        "\nBi-factor groups represent the variance of the group items not",
+        "captured by the general factor, so they are hard to interpret.",
+        "\nIn general, they should NOT be included as path variables.",
+        "However, if this is intended, this warning can be ignored."
+      )
+    )
+  }
   y_vars <-
     unlist(sapply(path_vars, function(x) x[grep(paste0(x, "( |)~"), path)]))
   x_vars <- path_vars[!path_vars %in% y_vars]
-  items_s <- path_vars[!path_vars %in% c(names(cfa_fit), names(bif_fit))]
+  items_s <- path_vars[!path_vars %in% c(names(cfa_fit), unlist(bif_b_keys))]
   if (length(items_s) > 0) {
     item_miss <- items_s[!items_s %in% names(data)]
     if (length(item_miss) > 0) {

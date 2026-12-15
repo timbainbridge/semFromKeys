@@ -28,7 +28,11 @@ lavaan code.}
 \item{data}{A data frame or object coercible to a data frame.
 Data must include all observed variables used in any of the models.}
 
-\item{cfa_fit}{A named list of fitted lavaan objects of CFA models.}
+\item{cfa_fit}{A named list of fitted lavaan objects of CFA models.
+Can be \code{NULL} if \code{bif_fit} is not \code{NULL}.}
+
+\item{bif_fit}{A named list of fitted lavaan objects of bi-factor models.
+Can be \code{NULL} if \code{cfa_fit} is not \code{NULL}.}
 
 \item{extra}{A string of lavaan code to be appended to the model.
 The argument can be used to set constraints, fix parameters to
