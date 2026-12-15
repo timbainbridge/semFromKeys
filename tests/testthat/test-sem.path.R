@@ -60,6 +60,42 @@ test_that(
   }
 )
 test_that(
+  "'sem.path' works with bif_fit",
+  {
+    path <- "grit ~ hope_p + bfi_c1_1\nhope_p ~ hope_a"
+    extra <- "grit ~~ hope_a"
+    sem_fit <- sem.path(
+      path, BFIGritHope, cfa_fit, bif_fit, extra = extra, fit_save = TRUE
+    )
+    expect_equal(length(sem_fit), 6)
+    expect_true(inherits(sem_fit$fit, "lavaan"))
+    expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
+    expect_equal(nrow(sem_fit$b), 4)
+    expect_equal(nrow(sem_fit$r2), 2)
+    expect_equal(nrow(sem_fit$cors), 4)
+  }
+)
+test_that(
+  "'sem.path' works with bif_fit where a group factor is involved",
+  {
+    path <- "
+      grit_p ~ hope_p + bfi_c1_1
+      hope_p ~ hope_a
+    "
+    extra <- "grit_p ~~ hope_a"
+    sem_fit <- sem.path(
+      path, BFIGritHope, cfa_fit["hope_a"], bif_fit = bif_fit, extra = extra,
+      fit_save = TRUE
+    )
+    expect_equal(length(sem_fit), 6)
+    expect_true(inherits(sem_fit$fit, "lavaan"))
+    expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
+    expect_equal(nrow(sem_fit$b), 3)
+    expect_equal(nrow(sem_fit$r2), 2)
+    expect_equal(nrow(sem_fit$cors), 4)
+  }
+)
+test_that(
   "Variable in 'path' not in data or a latent variable",
   {
     path <- "grit_p ~ grit_c + hope_p + bfi_n1_10 + bfi_c1_1\nhope_p ~ hope_a"
