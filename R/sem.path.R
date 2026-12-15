@@ -421,7 +421,12 @@ sem.path <- function(
             )
           } else {
             x1 <- x[x$op == "=~", ]
-            paste(x1$lhs, x1$op, x1$rhs, collapse = "\n")
+            xn <- unique(x1$lhs)
+            x2 <- x[x$lhs %in% xn & x$rhs %in% xn & x$op == "~~", ]
+            paste0(
+              paste(x1$lhs, x1$op, x1$rhs, collapse = "\n"), "\n",
+              paste(x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n")
+            )
           }
         }
       ),
