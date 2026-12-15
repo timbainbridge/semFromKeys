@@ -203,6 +203,18 @@ sem.path <- function(
         return(x1)
       }
     )
+    if (!is.null(names(cfa_fit))) {
+      if (sum(names(cfa_fit) != cfa_names) > 0) {
+        warning(
+          paste(
+            "At least one of the names of 'cfa_fit' does not match its factor",
+            "name.",
+            "Names of returned objects are based on factor names",
+            "so they will not match the names of 'cfa_fit' in all cases."
+          )
+        )
+      }
+    }
     names(cfa_fit) <- names(cfa_par) <- names(cfa_keys) <- cfa_names
     if (sum(sapply(cfa_par, function(x) sum(x$op == "|") > 0)) > 0) {
       warning(
@@ -233,9 +245,6 @@ sem.path <- function(
         names(tmp)[tmp == max(tmp)]
       }
     )
-    names(bif_par) <- bif_names
-    bif_b_keys <- lapply(bif_par, function(x) unique(x$lhs[x$op == "=~"]))
-    bif_groups <- unlist(bif_b_keys)[!unlist(bif_b_keys) %in% names(bif_b_keys)]
     lapply(
       bif_par,
       function(x) {
@@ -255,14 +264,17 @@ sem.path <- function(
       if (sum(names(bif_fit) != bif_names) > 0) {
         warning(
           paste(
-            "The names of 'bif_fit' do not match the general factor names.",
+            "At least one of the names of 'bif_fit' does not match its general",
+            "factor name.",
             "Names of returned objects are based on factor names",
             "so they will not match the names of 'bif_fit'."
           )
         )
       }
     }
-    names(bif_keys) <- bif_names
+    names(bif_fit) <- names(bif_par) <- names(bif_keys) <- bif_names
+    bif_b_keys <- lapply(bif_par, function(x) unique(x$lhs[x$op == "=~"]))
+    bif_groups <- unlist(bif_b_keys)[!unlist(bif_b_keys) %in% names(bif_b_keys)]
     if (sum(table(names(bif_keys)) > 1) > 0) {
       stop(
         paste(
@@ -275,6 +287,7 @@ sem.path <- function(
   } else {
     bif_b_keys <- NULL
     bif_keys <- NULL
+    bif_groups <- NULL
   }
   if (!is.null(cfa_fit) & !is.null(bif_fit)) {
     if (sum(names(cfa_keys) %in% names(bif_keys)) > 0) {
@@ -363,6 +376,59 @@ sem.path <- function(
     }
   } else {
     items <- items_s
+    extra_vars <- NULL
+  }
+  if (sum(!names(cfa_fit) %in% c(path_vars, extra_vars)) > 0) {
+    cfa_ex <- names(cfa_fit)[!names(cfa_fit) %in% c(path_vars, extra_vars)]
+    if (length(cfa_ex) == 1) {
+      warning(
+        paste0(
+          "'", cfa_ex, "' in 'cfa_fit' is not ",
+          "included in 'path' or 'extra' and it has been excluded from the ",
+          "model.n\To include it, ensure it is part of 'path' or 'extra'."
+        )
+      )
+    } else {
+      warning(
+        paste0(
+          "'", paste(cfa_ex, collapse = " and "), "' in 'cfa_fit' are not ",
+          "included in 'path' or 'extra' and they have been excluded from the ",
+          "model.\nTo include them, ensure they are part of 'path' or 'extra'."
+        )
+      )
+    }
+
+  }
+  if (
+    sum(
+      !sapply(bif_b_keys, function(x) sum(x %in% c(path_vars, extra_vars)) > 0)
+    ) > 0
+  ) {
+    bif_ex_sel <- !sapply(
+      bif_b_keys, function(x) sum(x %in% c(path_vars, extra_vars)) > 0
+    )
+    bif_ex <- names(bif_fit)[bif_ex_sel]
+    if (length(bif_ex) == 1) {
+      warning(
+        paste0(
+          "None of the factors in '", bif_ex, "' in 'bif_fit' are ",
+          "included in 'path' or 'extra', so the measurement model has been ",
+          "excluded from the model.",
+          "\nTo include it, ensure at least one factor of '", bif_ex,
+          "' is part of 'path' or 'extra'."
+        )
+      )
+    } else {
+      warning(
+        paste0(
+          "None of the factors in '", paste(bif_ex, collapse = " and "),
+          "' in 'cfa_fit' are included in 'path' or 'extra', so the ",
+          "measurement models have been excluded from the model."
+          "\nTo include them, ensure that at least one factor from the ",
+          "relevant models are part of 'path' or 'extra'."
+        )
+      )
+    }
   }
   if (length(x_vars) > 1) {
     x_cors <- paste(
