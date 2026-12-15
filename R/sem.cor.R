@@ -696,19 +696,26 @@ sem.cor <- function(
         tmp <- lapply(
           stats::setNames(nm = items),
           function(i) {
+            i_l <- paste0(i, "_l")
             if (!is.null(item_rel)) {
               if (length(item_rel) == length(items)) {
-                i_c <- paste(item_rel[i], "*")
-                i_u <- paste(1 - item_rel[i], "*")
-                i_ld <- "1 *"
+                uv <- 1 - item_rel[i]
+                cv <- item_rel[i]
               } else {
-                i_c <- paste(item_rel, "*")
-                i_u <- paste(1 - item_rel, "*")
-                i_ld <- "1 *"
+                uv <- 1 - item_rel
+                cv <- item_rel
               }
+              i_ld <- "1 *"
+              i_r <- paste(
+                c(
+                  paste(i_l, "~~ cv *", i_l),
+                  paste(i, "~~ uv *", i),
+                  paste("uv == cv *", uv / cv)
+                ),
+                collapse = "\n"
+              )
             } else {
-              i_c <- ""
-              i_u <- ""
+              i_r <- ""
               if (!is.null(item_loadings)) {
                 if (length(item_loadings) == length(items)) {
                   i_ld <- paste(item_loadings[i], "*")
@@ -719,7 +726,6 @@ sem.cor <- function(
                 i_ld <- ""
               }
             }
-            i_l <- paste0(i, "_l")
             key0 <- c(y$rhs[y$op == "=~" & !y$rhs %in% unlist(yfn)], i)
             if (!ns) {
               mod0 <- paste0(
@@ -728,8 +734,7 @@ sem.cor <- function(
                   paste(y1$lhs, y1$op, y1$rhs, collapse = "\n"),
                   paste(y2$lhs, y2$op, y2$est, "*", y2$rhs, collapse = "\n"),
                   paste(i_l, "=~", i_ld, i),
-                  paste(i_l, "~~", i_c, i_l),
-                  paste(i, "~~", i_u, i)
+                  i_r
                 ),
                 collapse = "\n"
               )
@@ -751,8 +756,7 @@ sem.cor <- function(
                   paste0(y1v$lhs, y1v$op, y1v$est, "*", y1v$rhs),
                   # Item latent variable
                   paste(i_l, "=~", i_ld, i),
-                  paste(i_l, "~~", i_c, i_l),
-                  paste(i "~~", i_u, i),
+                  i_r,
                   # Correlation
                   paste0(yn, "~~", paste0(i_l, collapse = "+")),
                   if (nrow(y1e) > 0) {
