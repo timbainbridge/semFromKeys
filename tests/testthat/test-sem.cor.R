@@ -726,28 +726,31 @@ test_that(
   }
 )
 test_that(
-  "Works with 'item_loadings' set",
+  "'item_loadings' no longer works",
   {
-    cors <- sem.cor(
-      BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
-      item_loadings = .8
+    expect_error(
+      cors <- sem.cor(
+        BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
+        item_loadings = .8
+      ),
+      "The `item_loadings` argument of `sem.cor\\(\\)` was deprecated"
     )
-    parest <- lavaan::parameterestimates(cors$fit$grit_p.bfi_e1_1)
-    expect_equal(
-      parest$est[parest$lhs == "bfi_e1_1_l" & parest$rhs == "bfi_e1_1"], .8
-    )
-    cors <- sem.cor(
-      BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
-      item_loadings = c(.8, .7)
-    )
-    parest1 <- lavaan::parameterestimates(cors$fit$grit_p.bfi_e1_1)
-    expect_equal(
-      parest$est[parest$lhs == "bfi_e1_1_l" & parest$rhs == "bfi_e1_1"], .8
-    )
-    parest <- lavaan::parameterestimates(cors$fit$grit_p.bfi_e1_2)
-    expect_equal(
-      parest$est[parest$lhs == "bfi_e1_2_l" & parest$rhs == "bfi_e1_2"], .7
-    )
+    # parest <- lavaan::parameterestimates(cors$fit$grit_p.bfi_e1_1)
+    # expect_equal(
+    #   parest$est[parest$lhs == "bfi_e1_1_l" & parest$rhs == "bfi_e1_1"], .8
+    # )
+    # cors <- sem.cor(
+    #   BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
+    #   item_loadings = c(.8, .7)
+    # )
+    # parest1 <- lavaan::parameterestimates(cors$fit$grit_p.bfi_e1_1)
+    # expect_equal(
+    #   parest$est[parest$lhs == "bfi_e1_1_l" & parest$rhs == "bfi_e1_1"], .8
+    # )
+    # parest <- lavaan::parameterestimates(cors$fit$grit_p.bfi_e1_2)
+    # expect_equal(
+    #   parest$est[parest$lhs == "bfi_e1_2_l" & parest$rhs == "bfi_e1_2"], .7
+    # )
   }
 )
 test_that(
@@ -770,6 +773,25 @@ test_that(
   }
 )
 test_that(
+  "Invalid 'item_rel' values",
+  {
+    expect_error(
+      sem.cor(
+        BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
+        item_rel = 1.01
+      ),
+      "'item_rel' must be a single value between 0 and 1"
+    )
+    expect_error(
+      sem.cor(
+        BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
+        item_rel = -.01
+      ),
+      "'item_rel' must be a single value between 0 and 1"
+    )
+  }
+)
+test_that(
   "Fitted objects rather than lists",
   {
     cors <- expect_no_error(
@@ -779,18 +801,18 @@ test_that(
     expect_equal(rownames(cors$cor_mat), "grit_p")
   }
 )
-test_that(
-  "'item_loadings' specified and not equal to 1 or length of 'items'.",
-  {
-    expect_error(
-      sem.cor(
-        BFIGritHope, cfa_fit,
-        items = paste0("bfi_c1_", 1:4), item_loadings = 1:3 * .3
-      ),
-      "'item_loadings' must be either 'NULL', length 1, or length equal"
-    )
-  }
-)
+# test_that(
+#   "'item_loadings' specified and not equal to 1 or length of 'items'.",
+#   {
+#     expect_error(
+#       sem.cor(
+#         BFIGritHope, cfa_fit,
+#         items = paste0("bfi_c1_", 1:4), item_loadings = 1:3 * .3
+#       ),
+#       "'item_loadings' must be either 'NULL', length 1, or length equal"
+#     )
+#   }
+# )
 test_that(
   "Same CFA included in 'fit_y' and 'fit_x'",
   {
