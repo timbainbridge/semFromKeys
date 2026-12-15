@@ -19,12 +19,7 @@
 #' the factor but it is now deprecated.
 #' Use `item_rel` to specify standardised item reliability instead.
 #' @param item_rel
-#' When single items are specified, items are included in models with single
-#' item latent variables.
-#' `item_rel` sets the reliability of the item to measure its factor where
-#' reliability indicates the proportion of the item's variance described by its
-#' factor.
-#' It can be a single number to set all item reliabilities or a vector of
+#' Either a single number to set all item reliabilities or a vector of
 #' length equal to the length of `items`.
 #' The default (`NULL`) allows the value to be free (which assumes perfect
 #' reliability).
@@ -64,8 +59,10 @@
 #' `fit_y` latent variables are computed. If either `fit_x` or `items`
 #' are specified, then correlations will be computed between `fit_y` latent
 #' variables and any specified `fit_x` latent variables and `items`.
-#' Items are treated as single item latent variables with loadings of
-#' `item_loadings`, if specified, or freely estimated otherwise.
+#' Items are treated as single item latent variables with reliability of
+#' `item_rel`, if specified, or freely estimated otherwise.
+#' Item reliabilities indicate the r-squared of the item or 1 less the item's
+#' unique variance.
 #' Hierarchical models are not supported and the function will exit with an
 #' error if included.
 #'
@@ -107,6 +104,7 @@
 #' correlations are of interest.
 #'
 #' @section Non-Positive Definite Correlation Matrix Warning:
+#'
 #' It is possible for latent variable correlations to produce a non-positive
 #' definite correlation matrix between variables included in `fit_y` (when
 #' `fit_x` and `items` are not specified), especially when closely related
@@ -126,6 +124,7 @@
 #' or never make any material difference.
 #'
 #' @section save_out and check:
+#'
 #' The model relies on [sem.check()] for the back-end of running the models,
 #' which enables saving inputs and outputs from model runs (with
 #' `save_out = TRUE`) and checking to see if anything has changed from prior

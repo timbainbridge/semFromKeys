@@ -37,12 +37,7 @@ with fit_y variables. Defaults to 'NULL'.}
 Must not include any items contributing to the measurement of a \code{fit_y}
 latent variable.}
 
-\item{item_rel}{When single items are specified, items are included in models with single
-item latent variables.
-\code{item_rel} sets the reliability of the item to measure its factor where
-reliability indicates the proportion of the item's variance described by its
-factor.
-It can be a single number to set all item reliabilities or a vector of
+\item{item_rel}{Either a single number to set all item reliabilities or a vector of
 length equal to the length of \code{items}.
 The default (\code{NULL}) allows the value to be free (which assumes perfect
 reliability).
@@ -145,8 +140,10 @@ If both \code{fit_x = NULL} and \code{items = NULL}, then correlations between a
 \code{fit_y} latent variables are computed. If either \code{fit_x} or \code{items}
 are specified, then correlations will be computed between \code{fit_y} latent
 variables and any specified \code{fit_x} latent variables and \code{items}.
-Items are treated as single item latent variables with loadings of
-\code{item_loadings}, if specified, or freely estimated otherwise.
+Items are treated as single item latent variables with reliability of
+\code{item_rel}, if specified, or freely estimated otherwise.
+Item reliabilities indicate the r-squared of the item or 1 less the item's
+unique variance.
 Hierarchical models are not supported and the function will exit with an
 error if included.
 
@@ -189,6 +186,7 @@ correlations are of interest.
 }
 \section{Non-Positive Definite Correlation Matrix Warning}{
 
+
 It is possible for latent variable correlations to produce a non-positive
 definite correlation matrix between variables included in \code{fit_y} (when
 \code{fit_x} and \code{items} are not specified), especially when closely related
@@ -209,6 +207,7 @@ or never make any material difference.
 }
 
 \section{save_out and check}{
+
 
 The model relies on \code{\link[=sem.check]{sem.check()}} for the back-end of running the models,
 which enables saving inputs and outputs from model runs (with
