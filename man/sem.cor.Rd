@@ -39,8 +39,10 @@ latent variable.}
 
 \item{item_rel}{When single items are specified, items are included in models with single
 item latent variables.
-\code{item_rel} sets the reliability of the item to measure its factor.
-It can be a single number to set all reliabilities equal or a vector of
+\code{item_rel} sets the reliability of the item to measure its factor where
+reliability indicates the proportion of the item's variance described by its
+factor.
+It can be a single number to set all item reliabilities or a vector of
 length equal to the length of \code{items}.
 The default (\code{NULL}) allows the value to be free (which assumes perfect
 reliability).
@@ -112,12 +114,9 @@ time if \code{check = TRUE} and nothing has changed in the meantime.}
 
 \item{item_loadings}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
 When single items are specified, items are included in models with single
-item latent variables. \code{item_loadings} sets the loading of the item on the
-factor.
-It can be a single number to set all loadings equal or a vector of
-length equal to the length of \code{items}.
-Defaults allows the value to be free (which assumes perfect reliability).
-Irrelevant if \code{items = NULL} or if \code{items_rel} is not \code{NULL}.}
+item latent variables. \code{item_loadings} used to set the loading of the item on
+the factor but it is now deprecated.
+Use \code{item_rel} to specify standardised item reliability instead.}
 }
 \value{
 Returns a list of length 4-7 depending on option selections.
@@ -147,14 +146,14 @@ If both \code{fit_x = NULL} and \code{items = NULL}, then correlations between a
 are specified, then correlations will be computed between \code{fit_y} latent
 variables and any specified \code{fit_x} latent variables and \code{items}.
 Items are treated as single item latent variables with loadings of
-\code{item_loadings} if specified or freely estimated otherwise.
+\code{item_loadings}, if specified, or freely estimated otherwise.
 Hierarchical models are not supported and the function will exit with an
 error if included.
 
 Correlation are calculated in separate models.
-Primarily, this approach means that correlations can be calculated with
-typical sample sizes in a manageable time frame compared to including
-everything in one model.
+This approach avoids convergence issues and ensures that correlations can be
+calculated with typical sample sizes in a manageable time frame compared to
+including everything in one model.
 
 To control for interpretational confounding (Burt, 1976), the function uses
 either Loh and Rosseel's Local Structure-After-Measurement (SAM) procedure
@@ -163,37 +162,30 @@ either Loh and Rosseel's Local Structure-After-Measurement (SAM) procedure
 See the Interpretational Confounding section below for more on
 interpretational confounding and the methods to address it.
 
-When CFA input models include correlated residuals, these are included as
-fixed values when \code{nagy = FALSE} and as free parameters when \code{nagy = TRUE}.
+When CFA input models include correlated residuals, they are included as free
+parameters.
 Although the effect of correlated residuals on model performance has not been
-tested with Nagy and colleagues' method, they have been included because it
-is likely the best option (i.e., better than employing Burt's method,
-omitting them, or ignoring interpretational confounding).
+tested with Nagy and colleagues' method (i.e., when \code{nagy = TRUE}), they have
+been included because it is likely the best option (i.e., better than
+employing Burt's method, omitting them, or ignoring interpretational
+confounding).
 
-If Nagy and colleagues' (2017) method is selected (with \code{nagy = TRUE}, the
-default), correlations between factors and item residuals will be included in
-the output and may provide useful insight into idiosyncratic item variance
+If Nagy and colleagues' (2017) method is selected (with \code{nagy = TRUE}),
+correlations between factors and item residuals will be included in the
+output and may provide useful insight into idiosyncratic item variance
 (Nagy et al., 2017). \code{nagy = TRUE} is not currently supported for measurement
 models with more than one latent variable.
 Any such models (except for hierarchical models, which are not supported at
-all) will be switched to use Burt's method with a warning.
+all) will be switched to use Rosseel and Loh's method with a warning.
 If all included measurement models included more than one latent variable,
 then outputs will be switched to match \code{nagy = FALSE} with a warning.
 
 Which method should be used?
-Burt's method is faster but artificially constrains parameters, thereby
-biasing standard errors and model fit indices.
-Nagy's method is slower, but produces accurate standard errors and fit
-statistics as well as correlations between item residuals and factors (noted
+Rosseel and Loh's method is faster, whereas Nagy and colleagues' method
+produces correlations between item residuals and factors (noted
 above).
-Both methods should, however, produce very similar point estimates for
-correlations.
-Therefore, Nagy and colleagues' method should be preferred whenever
-confidence intervals, model fit, or residuals' correlations with factors
-matter, except, perhaps, for large sets of variables.
-Burt's method should be preferred whenever multi-factor models are specified,
-although the function will make this change automatically for such models
-when \code{nagy = TRUE}. Either can be used in other cases.
+Therefore, Rosseel and Loh's method should be used unless the item residual
+correlations are of interest.
 }
 \section{Non-Positive Definite Correlation Matrix Warning}{
 
@@ -201,35 +193,35 @@ It is possible for latent variable correlations to produce a non-positive
 definite correlation matrix between variables included in \code{fit_y} (when
 \code{fit_x} and \code{items} are not specified), especially when closely related
 factors are included.
-If the matrix of latent variables is not positive definite, then the matrix
-will be adjusted to the nearest positive definite matrix using the
-\link[Matrix:nearPD]{Matrix::nearPD} function, which employs the method developed by Higham
+Whenever the matrix of latent variables is not positive definite, the matrix
+is adjusted to the nearest positive definite matrix using the
+\code{\link[Matrix:nearPD]{Matrix::nearPD()}} function, which employs the method developed by Higham
 (2002).
-In such cases, a message will state that the matrix was adjusted, and what
-the maximum adjustment to any cell was.
-Confidence intervals will be adjusted by the same amount as the corresponding
+In such cases, a message states that the matrix was adjusted, and what the
+maximum adjustment to any cell was.
+Confidence intervals are adjusted by the same amount as the corresponding
 cell of the correlation matrix.
-P-values will not be adjusted, however, so will be very slightly incorrect.
-In general, inaccuracies in p-values will be most likely for larger
-correlations (i.e., ones more likely to be highly significant) so will rarely
+P-values are not adjusted, so they are very slightly incorrect in these
+instances.
+In general, inaccuracies in p-values are most likely for larger correlations
+(i.e., ones more likely to be highly significant) so these adjustments rarely
 or never make any material difference.
 }
 
 \section{save_out and check}{
 
-The model relies on \link{sem.check} for the back-end of running the models,
+The model relies on \code{\link[=sem.check]{sem.check()}} for the back-end of running the models,
 which enables saving inputs and outputs from model runs (with
 \code{save_out = TRUE}) and checking to see if anything has changed from prior
 runs before running again (with \code{check = TRUE}).
-The functionality was included for a number of very slow models or a lot of
-faster models, such that time spent rerunning them would be onerous.
+The functionality was included for when a number of very slow models or a lot
+of faster models must be run, such that time spent rerunning them would be
+onerous.
 In the case of \code{sem.cor}, the number of correlations can add up quickly.
-When \code{nagy = FALSE}, this is unlikely to be an issue as each model typically
-runs in a fraction of a second, but with \code{nagy = TRUE} and 20 scales, 19 +
-18 + 17 + ... + 1 = 190 correlations would need to be calculated and, if they
-took an average of 5 seconds each to run, the total run time would be ~16
-minutes. In these cases, the functionality may be useful.
-For further details on how this works, see the \link{sem.check} function
+When \code{nagy = TRUE}, the number of unique combinations of scales and items
+adds up quickly and a function call can take some time to run.
+In these cases, the check-and-save functionality may be useful.
+For further details on how this works, see the \code{\link[=sem.check]{sem.check()}} function
 documentation.
 }
 

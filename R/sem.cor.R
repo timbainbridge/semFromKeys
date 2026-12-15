@@ -15,17 +15,16 @@
 #' latent variable.
 #' @param item_loadings `r lifecycle::badge("deprecated")`
 #' When single items are specified, items are included in models with single
-#' item latent variables. `item_loadings` sets the loading of the item on the
-#' factor.
-#' It can be a single number to set all loadings equal or a vector of
-#' length equal to the length of `items`.
-#' Defaults allows the value to be free (which assumes perfect reliability).
-#' Irrelevant if `items = NULL` or if `items_rel` is not `NULL`.
+#' item latent variables. `item_loadings` used to set the loading of the item on
+#' the factor but it is now deprecated.
+#' Use `item_rel` to specify standardised item reliability instead.
 #' @param item_rel
 #' When single items are specified, items are included in models with single
 #' item latent variables.
-#' `item_rel` sets the reliability of the item to measure its factor.
-#' It can be a single number to set all reliabilities equal or a vector of
+#' `item_rel` sets the reliability of the item to measure its factor where
+#' reliability indicates the proportion of the item's variance described by its
+#' factor.
+#' It can be a single number to set all item reliabilities or a vector of
 #' length equal to the length of `items`.
 #' The default (`NULL`) allows the value to be free (which assumes perfect
 #' reliability).
@@ -66,14 +65,14 @@
 #' are specified, then correlations will be computed between `fit_y` latent
 #' variables and any specified `fit_x` latent variables and `items`.
 #' Items are treated as single item latent variables with loadings of
-#' `item_loadings` if specified or freely estimated otherwise.
+#' `item_loadings`, if specified, or freely estimated otherwise.
 #' Hierarchical models are not supported and the function will exit with an
 #' error if included.
 #'
 #' Correlation are calculated in separate models.
-#' Primarily, this approach means that correlations can be calculated with
-#' typical sample sizes in a manageable time frame compared to including
-#' everything in one model.
+#' This approach avoids convergence issues and ensures that correlations can be
+#' calculated with typical sample sizes in a manageable time frame compared to
+#' including everything in one model.
 #'
 #' To control for interpretational confounding (Burt, 1976), the function uses
 #' either Loh and Rosseel's Local Structure-After-Measurement (SAM) procedure
@@ -82,70 +81,63 @@
 #' See the Interpretational Confounding section below for more on
 #' interpretational confounding and the methods to address it.
 #'
-#' When CFA input models include correlated residuals, these are included as
-#' fixed values when `nagy = FALSE` and as free parameters when `nagy = TRUE`.
+#' When CFA input models include correlated residuals, they are included as free
+#' parameters.
 #' Although the effect of correlated residuals on model performance has not been
-#' tested with Nagy and colleagues' method, they have been included because it
-#' is likely the best option (i.e., better than employing Burt's method,
-#' omitting them, or ignoring interpretational confounding).
+#' tested with Nagy and colleagues' method (i.e., when `nagy = TRUE`), they have
+#' been included because it is likely the best option (i.e., better than
+#' employing Burt's method, omitting them, or ignoring interpretational
+#' confounding).
 #'
-#' If Nagy and colleagues' (2017) method is selected (with `nagy = TRUE`, the
-#' default), correlations between factors and item residuals will be included in
-#' the output and may provide useful insight into idiosyncratic item variance
+#' If Nagy and colleagues' (2017) method is selected (with `nagy = TRUE`),
+#' correlations between factors and item residuals will be included in the
+#' output and may provide useful insight into idiosyncratic item variance
 #' (Nagy et al., 2017). `nagy = TRUE` is not currently supported for measurement
 #' models with more than one latent variable.
 #' Any such models (except for hierarchical models, which are not supported at
-#' all) will be switched to use Burt's method with a warning.
+#' all) will be switched to use Rosseel and Loh's method with a warning.
 #' If all included measurement models included more than one latent variable,
 #' then outputs will be switched to match `nagy = FALSE` with a warning.
 #'
 #' Which method should be used?
-#' Burt's method is faster but artificially constrains parameters, thereby
-#' biasing standard errors and model fit indices.
-#' Nagy's method is slower, but produces accurate standard errors and fit
-#' statistics as well as correlations between item residuals and factors (noted
+#' Rosseel and Loh's method is faster, whereas Nagy and colleagues' method
+#' produces correlations between item residuals and factors (noted
 #' above).
-#' Both methods should, however, produce very similar point estimates for
-#' correlations.
-#' Therefore, Nagy and colleagues' method should be preferred whenever
-#' confidence intervals, model fit, or residuals' correlations with factors
-#' matter, except, perhaps, for large sets of variables.
-#' Burt's method should be preferred whenever multi-factor models are specified,
-#' although the function will make this change automatically for such models
-#' when `nagy = TRUE`. Either can be used in other cases.
+#' Therefore, Rosseel and Loh's method should be used unless the item residual
+#' correlations are of interest.
 #'
 #' @section Non-Positive Definite Correlation Matrix Warning:
 #' It is possible for latent variable correlations to produce a non-positive
 #' definite correlation matrix between variables included in `fit_y` (when
 #' `fit_x` and `items` are not specified), especially when closely related
 #' factors are included.
-#' If the matrix of latent variables is not positive definite, then the matrix
-#' will be adjusted to the nearest positive definite matrix using the
-#' [Matrix::nearPD] function, which employs the method developed by Higham
+#' Whenever the matrix of latent variables is not positive definite, the matrix
+#' is adjusted to the nearest positive definite matrix using the
+#' [Matrix::nearPD()] function, which employs the method developed by Higham
 #' (2002).
-#' In such cases, a message will state that the matrix was adjusted, and what
-#' the maximum adjustment to any cell was.
-#' Confidence intervals will be adjusted by the same amount as the corresponding
+#' In such cases, a message states that the matrix was adjusted, and what the
+#' maximum adjustment to any cell was.
+#' Confidence intervals are adjusted by the same amount as the corresponding
 #' cell of the correlation matrix.
-#' P-values will not be adjusted, however, so will be very slightly incorrect.
-#' In general, inaccuracies in p-values will be most likely for larger
-#' correlations (i.e., ones more likely to be highly significant) so will rarely
+#' P-values are not adjusted, so they are very slightly incorrect in these
+#' instances.
+#' In general, inaccuracies in p-values are most likely for larger correlations
+#' (i.e., ones more likely to be highly significant) so these adjustments rarely
 #' or never make any material difference.
 #'
 #' @section save_out and check:
-#' The model relies on [sem.check] for the back-end of running the models,
+#' The model relies on [sem.check()] for the back-end of running the models,
 #' which enables saving inputs and outputs from model runs (with
 #' `save_out = TRUE`) and checking to see if anything has changed from prior
 #' runs before running again (with `check = TRUE`).
-#' The functionality was included for a number of very slow models or a lot of
-#' faster models, such that time spent rerunning them would be onerous.
+#' The functionality was included for when a number of very slow models or a lot
+#' of faster models must be run, such that time spent rerunning them would be
+#' onerous.
 #' In the case of `sem.cor`, the number of correlations can add up quickly.
-#' When `nagy = FALSE`, this is unlikely to be an issue as each model typically
-#' runs in a fraction of a second, but with `nagy = TRUE` and 20 scales, 19 +
-#' 18 + 17 + ... + 1 = 190 correlations would need to be calculated and, if they
-#' took an average of 5 seconds each to run, the total run time would be ~16
-#' minutes. In these cases, the functionality may be useful.
-#' For further details on how this works, see the [sem.check] function
+#' When `nagy = TRUE`, the number of unique combinations of scales and items
+#' adds up quickly and a function call can take some time to run.
+#' In these cases, the check-and-save functionality may be useful.
+#' For further details on how this works, see the [sem.check()] function
 #' documentation.
 #'
 #' @inheritSection esem.from.keys Interpretational Confounding
@@ -209,6 +201,16 @@ sem.cor <- function(
     miss = "default", est = "default",
     name = "cors", check = FALSE, save_out = FALSE, item_loadings = NULL
 ) {
+  if (!is.null(item_loadings)) {
+    lifecycle::deprecate_stop(
+      when = "0.6.9020",
+      what = "sem.cor(item_loadings)",
+      details = paste(
+        "'item_loadings' has been replaced by 'item_rel'.",
+        "\nSee '?sem.cor' for details."
+      )
+    )
+  }
   if (!nagy) {
     rlang::warn(
       paste(
