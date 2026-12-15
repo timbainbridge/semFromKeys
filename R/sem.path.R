@@ -234,6 +234,8 @@ sem.path <- function(
         )
       )
     }
+  } else {
+    cfa_keys <- NULL
   }
   if (!is.null(bif_fit)) {
     bif_par <- sapply(bif_fit, parameterEstimates, simplify = FALSE)
@@ -290,16 +292,17 @@ sem.path <- function(
     bif_groups <- NULL
   }
   if (!is.null(cfa_fit) & !is.null(bif_fit)) {
-    if (sum(names(cfa_keys) %in% names(bif_keys)) > 0) {
+    if (sum(names(cfa_keys) %in% unlist(bif_b_keys)) > 0) {
       stop(
         paste(
           "The following models in 'cfa_fit' have identically named",
-          "factor(s) in 'bif_fit':\n    ",
+          "factor(s) in 'bif_fit':\n   ",
           paste(
-            names(cfa_fit)[names(cfa_fit) %in% names(bif_fit)], collapse = "\n"
+            names(cfa_fit)[names(cfa_fit) %in% unlist(bif_b_keys)],
+            collapse = "\n    "
           ),
-          "\n\n  Please ensure that CFA factors and bifactor general factors",
-          "have unique names."
+          "\n\n  Please ensure that facets are not included as both group",
+          "factors in 'bif_fit' and stand-alone factors in 'cfa_fit'."
         )
       )
     }
@@ -317,9 +320,9 @@ sem.path <- function(
     warning(
       paste(
         "A bi-factor group factor is included as a path variable.",
-        "\nBi-factor groups represent the variance of the group items not",
+        "\n  Bi-factor groups represent the variance of the group items not",
         "captured by the general factor, so they are hard to interpret.",
-        "\nIn general, they should NOT be included as path variables.",
+        "\n  In general, they should NOT be included as path variables.",
         "However, if this is intended, this warning can be ignored."
       )
     )
@@ -380,24 +383,27 @@ sem.path <- function(
   }
   if (sum(!names(cfa_fit) %in% c(path_vars, extra_vars)) > 0) {
     cfa_ex <- names(cfa_fit)[!names(cfa_fit) %in% c(path_vars, extra_vars)]
+    cfa_fit <- cfa_fit[!names(cfa_fit) %in% cfa_ex]
+    cfa_par <- cfa_par[!names(cfa_par) %in% cfa_ex]
+    cfa_keys <- cfa_keys[!names(cfa_keys) %in% cfa_ex]
     if (length(cfa_ex) == 1) {
       warning(
         paste0(
           "'", cfa_ex, "' in 'cfa_fit' is not ",
           "included in 'path' or 'extra' and it has been excluded from the ",
-          "model.n\To include it, ensure it is part of 'path' or 'extra'."
+          "model.\n  To include it, ensure it is part of 'path' or 'extra'."
         )
       )
     } else {
       warning(
         paste0(
-          "'", paste(cfa_ex, collapse = " and "), "' in 'cfa_fit' are not ",
+          "'", paste(cfa_ex, collapse = "' and '"), "' in 'cfa_fit' are not ",
           "included in 'path' or 'extra' and they have been excluded from the ",
-          "model.\nTo include them, ensure they are part of 'path' or 'extra'."
+          "model.",
+          "\n  To include them, ensure they are part of 'path' or 'extra'."
         )
       )
     }
-
   }
   if (
     sum(
@@ -408,23 +414,27 @@ sem.path <- function(
       bif_b_keys, function(x) sum(x %in% c(path_vars, extra_vars)) > 0
     )
     bif_ex <- names(bif_fit)[bif_ex_sel]
+    bif_fit <- bif_fit[!names(bif_fit) %in% bif_ex]
+    bif_par <- bif_par[!names(bif_par) %in% bif_ex]
+    bif_keys <- bif_keys[!names(bif_keys) %in% bif_ex]
+    bif_b_keys <- bif_b_keys[!names(bif_b_keys) %in% bif_ex]
     if (length(bif_ex) == 1) {
       warning(
         paste0(
           "None of the factors in '", bif_ex, "' in 'bif_fit' are ",
           "included in 'path' or 'extra', so the measurement model has been ",
           "excluded from the model.",
-          "\nTo include it, ensure at least one factor of '", bif_ex,
+          "\n  To include it, ensure at least one factor of '", bif_ex,
           "' is part of 'path' or 'extra'."
         )
       )
     } else {
       warning(
         paste0(
-          "None of the factors in '", paste(bif_ex, collapse = " and "),
+          "None of the factors in '", paste(bif_ex, collapse = "' and '"),
           "' in 'cfa_fit' are included in 'path' or 'extra', so the ",
-          "measurement models have been excluded from the model."
-          "\nTo include them, ensure that at least one factor from the ",
+          "measurement models have been excluded from the model.",
+          "\n  To include them, ensure that at least one factor from the ",
           "relevant models are part of 'path' or 'extra'."
         )
       )

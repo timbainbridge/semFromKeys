@@ -71,9 +71,9 @@ test_that(
     expect_equal(length(sem_fit), 6)
     expect_true(inherits(sem_fit$fit, "lavaan"))
     expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
-    expect_equal(nrow(sem_fit$b), 4)
+    expect_equal(nrow(sem_fit$b), 3)
     expect_equal(nrow(sem_fit$r2), 2)
-    expect_equal(nrow(sem_fit$cors), 4)
+    expect_equal(nrow(sem_fit$cors), 7)
     # SE for standardised par ! necessarily = 0
     par <- parameterEstimates(sem_fit$fit, remove_step1 = FALSE)
     expect_equal(par$est[par$lhs == "grit_c" & par$rhs == "grit_p"], 0)
@@ -110,7 +110,7 @@ test_that(
     expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
     expect_equal(nrow(sem_fit$b), 3)
     expect_equal(nrow(sem_fit$r2), 2)
-    expect_equal(nrow(sem_fit$cors), 4)
+    expect_equal(nrow(sem_fit$cors), 11)
   }
 )
 test_that(
@@ -210,7 +210,7 @@ test_that(
     fit <- cfa_fit
     fit[2] <- cfa_fit[1]
     expect_error(
-      sem.path(path, BFIGritHope, fit),
+      suppressWarnings(sem.path(path, BFIGritHope, fit)),
       "two different models in 'cfa_fit' have factors with the same name."
     )
   }
@@ -248,6 +248,34 @@ test_that(
     expect_warning(
       sem.path(path, BFIGritHope, cfa_fit_ord),
       "one element of 'cfa_fit' is a model with ordinal variables"
+    )
+  }
+)
+test_that(
+  "Unnecessary measurement models included",
+  {
+    path <- "grit ~ hope_p"
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit, bif_fit, fit_save = FALSE),
+      "models in 'cfa_fit' have identically named factor\\(s\\) in 'bif_fit'"
+    )
+    expect_warning(
+      sem.path(
+        path, BFIGritHope, cfa_fit[3:4], bif_fit["grit"], fit_save = FALSE
+      ),
+      "'hope_a' in 'cfa_fit' is not included in 'path' or 'extra'"
+    )
+    path <- "grit_p ~ hope_p"
+    expect_warning(
+      sem.path(
+        path, BFIGritHope, cfa_fit, fit_save = FALSE
+      ),
+      " in 'cfa_fit' are not included in 'path' or 'extra'"
+    )
+    path <- "grit ~ bfi_c2_2"
+    expect_warning(
+      sem.path(path, BFIGritHope, bif_fit = bif_fit, fit_save = FALSE),
+      " in 'bif_fit' are included in 'path' or 'extra'"
     )
   }
 )
