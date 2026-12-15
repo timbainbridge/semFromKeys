@@ -4,7 +4,8 @@
 * `sem.cor()` now uses SAM (`lavaan::sam()`) instead of Burt's method when `nagy = FALSE`, resulting in unbiased standard errors, confidence intervals, and p-values. Users will be warned of the change once per session when running `sem.cor()` with `nagy = FALSE`.
 * `r2.change()` now uses SAM instead of Burt's method. $\DeltaR^2$ results should be very similar, but structural parameter estimates will now have unbiased standard errors, confidence intervals, and p-values. Users will be warned of the change once per session when running `r2.change()`.
 * `esem.from.mods()` now uses SAM instead of Burt's method for CFA models and uses a partial SAM method for bi-factor models. Users will be warned of the change once per session.
-* The `lifecycle` package has been enabled for `semFromKeys` and the `efa_fit` argument in `esem.from.mods()` has been deprecated.
+* `item_rel` has been added to `sem.cor()` to allow setting items' reliabilities for single-item indicators.
+* The `lifecycle` package has been enabled for `semFromKeys`. The `efa_fit` argument in `esem.from.mods()` and the `item_loadings` argument in `sem.cor()` have been deprecated.
 * Bi-factor support has been added to `sem.path()`.
 * A warning has been added to `sem.cor()` when `nagy = TRUE`, letting users know that the default will change to `nagy = FALSE` not before 31-03-2027.
 * Confidence interval levels can now be adjusted in structural models with the `conf_level` argument.
