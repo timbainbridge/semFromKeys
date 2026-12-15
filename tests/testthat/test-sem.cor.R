@@ -751,6 +751,25 @@ test_that(
   }
 )
 test_that(
+  "Works with 'item_rel' set",
+  {
+    cors <- sem.cor(
+      BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
+      item_rel = .7
+    )
+    parest <- parameterEstimates(cors$fit$grit_p.bfi_e1_1, standardized = T)
+    expect_equal(round(parest$std.all[parest$label == "uv"], 5), 1 - .7)
+    cors <- sem.cor(
+      BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
+      item_rel = c(.8, .65)
+    )
+    parest1 <- parameterEstimates(cors$fit$grit_p.bfi_e1_1, standardized = T)
+    expect_equal(round(parest1$std.all[parest1$label == "uv"], 5), 1 - .8)
+    parest2 <- parameterEstimates(cors$fit$grit_p.bfi_e1_2, standardized = T)
+    expect_equal(round(parest2$std.all[parest2$label == "uv"], 5), 1 - .65)
+  }
+)
+test_that(
   "Fitted objects rather than lists",
   {
     cors <- expect_no_error(
