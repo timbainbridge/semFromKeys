@@ -10,7 +10,7 @@ sem.cor(
   fit_y,
   fit_x = NULL,
   items = NULL,
-  item_loadings = NULL,
+  item_rel = NULL,
   nagy = TRUE,
   conf_level = 0.95,
   fit_save = FALSE,
@@ -20,7 +20,8 @@ sem.cor(
   est = "default",
   name = "cors",
   check = FALSE,
-  save_out = FALSE
+  save_out = FALSE,
+  item_loadings = NULL
 )
 }
 \arguments{
@@ -36,12 +37,14 @@ with fit_y variables. Defaults to 'NULL'.}
 Must not include any items contributing to the measurement of a \code{fit_y}
 latent variable.}
 
-\item{item_loadings}{When single items are specified, items are included in models with single
-item latent variables. \code{item_loadings} sets the loading of the item on the
-factor.
-It can be a single number to set all loadings equal or a vector of
-length equal to the length of items.
-Defaults allows the value to be free (which assumes perfect reliability).
+\item{item_rel}{When single items are specified, items are included in models with single
+item latent variables.
+\code{item_rel} sets the reliability of the item to measure its factor.
+It can be a single number to set all reliabilities equal or a vector of
+length equal to the length of \code{items}.
+The default (\code{NULL}) allows the value to be free (which assumes perfect
+reliability).
+\code{item_rel} values must be between 0 and 1.
 Irrelevant if \code{items = NULL}.}
 
 \item{nagy}{Logical. Indicates whether to use Nagy and colleagues' (2017) extension
@@ -106,6 +109,15 @@ are saved.
 If \code{FALSE}, nothing is saved.
 Selecting \code{save_out = TRUE} enables the function to not rerun models next
 time if \code{check = TRUE} and nothing has changed in the meantime.}
+
+\item{item_loadings}{\ifelse{html}{\href{https://lifecycle.r-lib.org/articles/stages.html#deprecated}{\figure{lifecycle-deprecated.svg}{options: alt='[Deprecated]'}}}{\strong{[Deprecated]}}
+When single items are specified, items are included in models with single
+item latent variables. \code{item_loadings} sets the loading of the item on the
+factor.
+It can be a single number to set all loadings equal or a vector of
+length equal to the length of \code{items}.
+Defaults allows the value to be free (which assumes perfect reliability).
+Irrelevant if \code{items = NULL} or if \code{items_rel} is not \code{NULL}.}
 }
 \value{
 Returns a list of length 4-7 depending on option selections.

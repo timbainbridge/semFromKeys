@@ -13,14 +13,14 @@
 #' A vector of single-item variables to correlate with `fit_y` latent variables.
 #' Must not include any items contributing to the measurement of a `fit_y`
 #' latent variable.
-#' @param item_loadings
+#' @param item_loadings `r lifecycle::badge("deprecated")`
 #' When single items are specified, items are included in models with single
 #' item latent variables. `item_loadings` sets the loading of the item on the
 #' factor.
 #' It can be a single number to set all loadings equal or a vector of
 #' length equal to the length of `items`.
 #' Defaults allows the value to be free (which assumes perfect reliability).
-#' Irrelevant if `items = NULL`.
+#' Irrelevant if `items = NULL` or if `items_rel` is not `NULL`.
 #' @param item_rel
 #' When single items are specified, items are included in models with single
 #' item latent variables.
@@ -29,6 +29,7 @@
 #' length equal to the length of `items`.
 #' The default (`NULL`) allows the value to be free (which assumes perfect
 #' reliability).
+#' `item_rel` values must be between 0 and 1.
 #' Irrelevant if `items = NULL`.
 #' @param name
 #' A string indicating a subdirectory where model outputs will be saved when
