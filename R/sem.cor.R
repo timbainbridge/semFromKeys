@@ -18,8 +18,17 @@
 #' item latent variables. `item_loadings` sets the loading of the item on the
 #' factor.
 #' It can be a single number to set all loadings equal or a vector of
-#' length equal to the length of items.
+#' length equal to the length of `items`.
 #' Defaults allows the value to be free (which assumes perfect reliability).
+#' Irrelevant if `items = NULL`.
+#' @param item_rel
+#' When single items are specified, items are included in models with single
+#' item latent variables.
+#' `item_rel` sets the reliability of the item to measure its factor.
+#' It can be a single number to set all reliabilities equal or a vector of
+#' length equal to the length of `items`.
+#' The default (`NULL`) allows the value to be free (which assumes perfect
+#' reliability).
 #' Irrelevant if `items = NULL`.
 #' @param name
 #' A string indicating a subdirectory where model outputs will be saved when
@@ -194,10 +203,10 @@
 #' cors2$cor_mat
 
 sem.cor <- function(
-    data, fit_y, fit_x = NULL, items = NULL, item_loadings = NULL, nagy = TRUE,
+    data, fit_y, fit_x = NULL, items = NULL, item_rel = NULL, nagy = TRUE,
     conf_level = .95, fit_save = FALSE, fit_measures = "all", progress = TRUE,
     miss = "default", est = "default",
-    name = "cors", check = FALSE, save_out = FALSE
+    name = "cors", check = FALSE, save_out = FALSE, item_loadings = NULL
 ) {
   if (!nagy) {
     rlang::warn(
@@ -263,7 +272,17 @@ sem.cor <- function(
         stop(
           paste(
             "'item_loadings' must be either 'NULL', length 1, or length equal",
-            "to the length or items."
+            "to the length of 'items'."
+          )
+        )
+      }
+    }
+    if (!is.null(item_rel)) {
+      if (length(item_rel) != 1 & length(items) != length(item_rel)) {
+        stop(
+          paste(
+            "When 'items' is specified, 'item_rel' must be either 'NULL',",
+            "length 1, or length equal to the length of 'items'."
           )
         )
       }
@@ -671,17 +690,34 @@ sem.cor <- function(
         if (length(item_loadings) == length(items)) {
           names(item_loadings) <- items
         }
+        if (length(item_rel) == length(items)) {
+          names(item_rel) <- items
+        }
         tmp <- lapply(
           stats::setNames(nm = items),
           function(i) {
-            if (!is.null(item_loadings)) {
-              if (length(item_loadings) == length(items)) {
-                i_r <- paste(item_loadings[i], " * ")
+            if (!is.null(item_rel)) {
+              if (length(item_rel) == length(items)) {
+                i_c <- paste(item_rel[i], "*")
+                i_u <- paste(1 - item_rel[i], "*")
+                i_ld <- "1 *"
               } else {
-                i_r <- paste(item_loadings, " * ")
+                i_c <- paste(item_rel, "*")
+                i_u <- paste(1 - item_rel, "*")
+                i_ld <- "1 *"
               }
             } else {
-              i_r <- ""
+              i_c <- ""
+              i_u <- ""
+              if (!is.null(item_loadings)) {
+                if (length(item_loadings) == length(items)) {
+                  i_ld <- paste(item_loadings[i], "*")
+                } else {
+                  i_ld <- paste(item_loadings, "*")
+                }
+              } else {
+                i_ld <- ""
+              }
             }
             i_l <- paste0(i, "_l")
             key0 <- c(y$rhs[y$op == "=~" & !y$rhs %in% unlist(yfn)], i)
@@ -691,54 +727,55 @@ sem.cor <- function(
                   # CFA
                   paste(y1$lhs, y1$op, y1$rhs, collapse = "\n"),
                   paste(y2$lhs, y2$op, y2$est, "*", y2$rhs, collapse = "\n"),
-                  paste0(i_l, " =~ ", i_r, i)
+                  paste(i_l, "=~", i_ld, i),
+                  paste(i_l, "~~", i_c, i_l),
+                  paste(i, "~~", i_u, i)
                 ),
                 collapse = "\n"
               )
             } else {
               mod0 <- paste0(
-                # CFA
-                paste0(
-                  y1l$lhs, y1l$op, "ly", seq_along(key_y), "*start(", y1l$est,
-                  ")*", y1l$rhs,
-                  collapse = "\n"
-                ),
-                ifelse(y1l$est[1] >= 0, "\nly1>0\n", "\nly1<0\n"),
-                paste0(
-                  y1u$lhs, y1u$op, "dy", seq_along(key_y), "*start(", y1u$est,
-                  ")*", y1u$rhs,
-                  collapse = "\n"
-                ),
-                "\n",
-                paste0(y1v$lhs, y1v$op, y1v$est, "*", y1v$rhs),
-                "\n",
-                # Item latent variable
-                paste0(i_l, "=~", i_r, i),
-                "\n",
-                # Correlation
-                paste0(yn, "~~", paste0(i_l, collapse = "+")),
-                "\n",
-                if (nrow(y1e) > 0) {
-                  paste0(y1e$lhs, y1e$op, "start(", y1e$est, ")*", y1e$rhs, "\n")
-                },
-                # Extension parameters
-                paste0(
-                  mapply(
-                    ye = key_y, yes = seq_along(key_y),
-                    FUN = function(ye, yes) paste0(ye, "~~piy", yes, "*", i_l)
-                  ),
-                  collapse = "\n"
-                ),
-                "\n",
-                # Model constraints
-                paste0(
-                  "0==",
+                c(
+                  # CFA
                   paste0(
-                    sapply(
-                      seq_along(key_y),
-                      function(ys) paste0("ly", ys, "*piy", ys, "/dy", ys)
+                    y1l$lhs, y1l$op, "ly", seq_along(key_y), "*start(", y1l$est,
+                    ")*", y1l$rhs,
+                    collapse = "\n"
+                  ),
+                  ifelse(y1l$est[1] >= 0, "\nly1>0\n", "\nly1<0\n"),
+                  paste0(
+                    y1u$lhs, y1u$op, "dy", seq_along(key_y), "*start(", y1u$est,
+                    ")*", y1u$rhs,
+                    collapse = "\n"
+                  ),
+                  paste0(y1v$lhs, y1v$op, y1v$est, "*", y1v$rhs),
+                  # Item latent variable
+                  paste(i_l, "=~", i_ld, i),
+                  paste(i_l, "~~", i_c, i_l),
+                  paste(i "~~", i_u, i),
+                  # Correlation
+                  paste0(yn, "~~", paste0(i_l, collapse = "+")),
+                  if (nrow(y1e) > 0) {
+                    paste0(y1e$lhs, y1e$op, "start(", y1e$est, ")*", y1e$rhs, "\n")
+                  },
+                  # Extension parameters
+                  paste0(
+                    mapply(
+                      ye = key_y, yes = seq_along(key_y),
+                      FUN = function(ye, yes) paste0(ye, "~~piy", yes, "*", i_l)
                     ),
-                    collapse = "+"
+                    collapse = "\n"
+                  ),
+                  # Model constraints
+                  paste0(
+                    "0==",
+                    paste0(
+                      sapply(
+                        seq_along(key_y),
+                        function(ys) paste0("ly", ys, "*piy", ys, "/dy", ys)
+                      ),
+                      collapse = "+"
+                    )
                   )
                 ),
                 collapse = "\n"
