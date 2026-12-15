@@ -236,6 +236,14 @@ sem.cor <- function(
       .frequency_id = "Nagy_F_change"
     )
   }
+  if (any(item_rel < 0) | any(item_rel > 1)) {
+    stop(
+      paste(
+        "'item_rel' must be a single value between 0 and 1 or a vector of",
+        "values between 0 and 1 of the same length as 'items'."
+      )
+    )
+  }
   # Single model instead of list.
   if (!is.list(fit_y) & inherits(fit_y, "lavaan")) {
     fit_y <- list(factor_y = fit_y)
