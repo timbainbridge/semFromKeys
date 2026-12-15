@@ -65,7 +65,8 @@ test_that(
     path <- "grit ~ hope_p + bfi_c1_1\nhope_p ~ hope_a"
     extra <- "grit ~~ hope_a"
     sem_fit <- sem.path(
-      path, BFIGritHope, cfa_fit, bif_fit, extra = extra, fit_save = TRUE
+      path, BFIGritHope, cfa_fit[3:4], bif_fit["grit"], extra = extra,
+      fit_save = TRUE
     )
     expect_equal(length(sem_fit), 6)
     expect_true(inherits(sem_fit$fit, "lavaan"))
@@ -73,6 +74,14 @@ test_that(
     expect_equal(nrow(sem_fit$b), 4)
     expect_equal(nrow(sem_fit$r2), 2)
     expect_equal(nrow(sem_fit$cors), 4)
+    # SE for standardised par ! necessarily = 0
+    par <- parameterEstimates(sem_fit$fit, remove_step1 = FALSE)
+    expect_equal(par$est[par$lhs == "grit_c" & par$rhs == "grit_p"], 0)
+    expect_all_equal(par$se[grepl("grit", par$lhs) & par$op == "=~"], 0)
+    path <- "hope_p ~ grit + bfi_c1_1 + hope_a"
+    sem_fit <- sem.path(path, BFIGritHope, cfa_fit[3:4], bif_fit["grit"])
+    par <- parameterEstimates(sem_fit$fit, remove_step1 = FALSE)
+    expect_all_false(par$se[grepl("grit", par$lhs) & par$op == "=~"] == 0)
   }
 )
 test_that(
@@ -83,9 +92,18 @@ test_that(
       hope_p ~ hope_a
     "
     extra <- "grit_p ~~ hope_a"
-    sem_fit <- sem.path(
-      path, BFIGritHope, cfa_fit["hope_a"], bif_fit = bif_fit, extra = extra,
-      fit_save = TRUE
+    expect_warning(
+      sem.path(
+        path, BFIGritHope, cfa_fit["hope_a"], bif_fit = bif_fit, extra = extra,
+        fit_save = TRUE
+      ),
+      "A bi-factor group factor is included as a path variable."
+    )
+    sem_fit <- suppressWarnings(
+      sem.path(
+        path, BFIGritHope, cfa_fit["hope_a"], bif_fit = bif_fit, extra = extra,
+        fit_save = TRUE
+      )
     )
     expect_equal(length(sem_fit), 6)
     expect_true(inherits(sem_fit$fit, "lavaan"))
