@@ -247,21 +247,15 @@ sem.path <- function(
         names(tmp)[tmp == max(tmp)]
       }
     )
-    lapply(
-      bif_par,
-      function(x) {
-        if (sum(x$op == "|") > 0) {
-          stop(
-            paste(
-              "At least one element of 'bif_fit' is a model with ordinal",
-              "variables, which are not currently supported in",
-              "'esem.from.mods'. To use the function, re-run the input models",
-              "with all variables treated as continuous."
-            )
-          )
-        }
-      }
-    )
+    if (sum(sapply(bif_par, function(x) sum(x$op == "|") > 0)) > 0) {
+      warning(
+        paste(
+          "At least one element of 'bif_fit' is a model with ordinal",
+          "variables, which are not currently supported in",
+          "'esem.from.mods()'. The model treated all variables as continuous."
+        )
+      )
+    }
     if (!is.null(names(bif_fit))) {
       if (sum(names(bif_fit) != bif_names) > 0) {
         warning(
@@ -432,7 +426,7 @@ sem.path <- function(
       warning(
         paste0(
           "None of the factors in '", paste(bif_ex, collapse = "' and '"),
-          "' in 'cfa_fit' are included in 'path' or 'extra', so the ",
+          "' in 'bif_fit' are included in 'path' or 'extra', so the ",
           "measurement models have been excluded from the model.",
           "\n  To include them, ensure that at least one factor from the ",
           "relevant models are part of 'path' or 'extra'."
