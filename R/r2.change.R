@@ -301,7 +301,7 @@ r2.change <- function(
       )
     }
   }
-  if ((!is.null(item_rel) | length(item_rel) == 1) & !is.null(items)) {
+  if (length(item_rel) <= 1 & !is.null(items)) {
     warning(
       paste(
         "'items' is only used to match 'item_rel' with items when 'item_rel'",
@@ -582,8 +582,8 @@ r2.change <- function(
       FUN = function(i, is) {
         i_l <- paste0(i, "_l")
         if (length(item_rel) == length(items) & length(item_rel) > 1) {
-          uv <- 1 - item_rel[i]
-          cv <- item_rel[i]
+          uv <- 1 - item_rel[is]
+          cv <- item_rel[is]
         } else {
           uv <- 1 - item_rel
           cv <- item_rel
