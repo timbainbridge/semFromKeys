@@ -356,7 +356,7 @@ r2.change <- function(
         paste0(
           "'", item_ns[1], "' was included in X, Y, or Z, but was not ",
           "specified in 'items'.",
-          "\nEnsure that all measurement models were included and all items ",
+          "\n  Ensure that all measurement models were included and all items ",
           "were included in 'items' correctly."
         )
       )

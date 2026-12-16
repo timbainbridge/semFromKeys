@@ -587,7 +587,9 @@ sem.cor <- function(
                 paste0(y1v$lhs, y1v$op, y1v$est, "*", y1v$rhs),
                 "\n",
                 if (nrow(y1e) > 0) {
-                  paste0(y1e$lhs, y1e$op, "start(", y1e$est, ")*", y1e$rhs, "\n")
+                  paste0(
+                    y1e$lhs, y1e$op, "start(", y1e$est, ")*", y1e$rhs, "\n"
+                  )
                 },
                 # Extension parameters
                 paste0(

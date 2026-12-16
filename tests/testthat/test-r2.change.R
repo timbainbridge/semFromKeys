@@ -371,6 +371,15 @@ test_that(
       ),
       "When 'item_rel' is greater than length 1"
     )
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p",
+        Z = c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"),
+        keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
+        item_rel = c(.6, .7)
+      ),
+      "'bfi_c2_3' was included in X, Y, or Z, but was not specified in 'items'"
+    )
   }
 )
 test_that(

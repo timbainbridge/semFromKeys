@@ -864,6 +864,37 @@ test_that(
     extra <- sapply(keys[3:4], function(x) paste(x[1], "~~", x[2]))
     fit_y <- cfa.from.keys(keys[3:4], BFIGritHope, extra)$fit
     # nagy = TRUE
+    cors <- sem.cor(BFIGritHope, fit_y)
+    pars <- parameterEstimates(cors$fit[[1]])
+    expect_equal(
+      sum(
+        pars$lhs == keys[[3]][1] & pars$op == "~~" & pars$rhs == keys[[3]][2]
+      ),
+      1
+    )
+    expect_equal(
+      sum(
+        pars$lhs == keys[[4]][1] & pars$op == "~~" & pars$rhs == keys[[4]][2]
+      ),
+      1
+    )
+    # nagy = FALSE
+    cors <- sem.cor(BFIGritHope, fit_y, nagy = FALSE)
+    pars <- parameterEstimates(cors$fit[[1]], remove_step1 = FALSE)
+    expect_equal(
+      sum(
+        pars$lhs == keys[[3]][1] & pars$op == "~~" & pars$rhs == keys[[3]][2]
+      ),
+      1
+    )
+    expect_equal(
+      sum(
+        pars$lhs == keys[[4]][1] & pars$op == "~~" & pars$rhs == keys[[4]][2]
+      ),
+      1
+    )
+    # With an item
+    # nagy = TRUE
     cors <- sem.cor(BFIGritHope, fit_y, items = "bfi_c2_2")
     pars <- parameterEstimates(cors$fit[[1]])
     expect_equal(
