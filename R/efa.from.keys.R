@@ -114,7 +114,13 @@ efa.from.keys <- function(
     }
     mod_extra <- mapply(
       xv = extra_vars, x = extra,
-      FUN = function(xv, x) if (sum(!xv %in% unlist(keys)) == 0) x else ""
+      FUN = function(xv, x) {
+        if (sum(!xv %in% unlist(keys)) == 0) {
+          x
+        } else {
+          ""
+        }
+      }
     )
     ####### Modified from esem.from.keys #######
 

@@ -900,12 +900,10 @@ sem.cor <- function(
                   # correlation models and are repeated.
                   # Given the methods used these will differ by rounding errors
                   # (or not at all).
-                  # Take the average in such cases.
-                  if (length(sel) > 1) {
-                    mean(ext[[ext_n]][sel])
-                  } else {
-                    ext[[ext_n]][sel]
-                  }
+                  # Take the average in such cases
+                  # (and all cases as the mean of a single number is the
+                  # number).
+                  mean(ext[[ext_n]][sel])
                 }
               )
             }
@@ -930,12 +928,10 @@ sem.cor <- function(
                   # correlation models and are repeated.
                   # Given the methods used these will differ by rounding errors
                   # (or not at all).
-                  # Take the average in such cases.
-                  if (length(sel) > 1) {
-                    mean(ext[[ext_n]][sel])
-                  } else {
-                    ext[[ext_n]][sel]
-                  }
+                  # Take the average in such cases
+                  #  # (and all cases as the mean of a single number is the
+                  # number).
+                  mean(ext[[ext_n]][sel])
                 }
               )
             }
