@@ -132,8 +132,8 @@
 #' to create a model that describes the data adequately.
 #' Moreover, given interpretational confounding has been dealt with and all
 #' structural paths are specified, fit is entirely determined by the measurement
-#' models or unspecified correlations between item residuals, neither of which
-#' can affect the structural parameters given Interpretation Confounding has
+#' models and unspecified correlations between item residuals, neither of which
+#' can affect the structural parameters given interpretation confounding has
 #' been addressed. Therefore, fit is entirely uninformative for the parameters
 #' of interest.
 #'
@@ -230,7 +230,7 @@
 #' is employed when bi-factor models are used.
 #'
 #' @seealso
-#' [sem.check], [lavaan::sam]
+#' [sem.check()], [lavaan::sam()]
 #'
 #' @references
 #' Bainbridge, T. F., Ludeke, S. G., & Smillie, L. D. (2022).
@@ -606,22 +606,27 @@ esem.from.mods <- function(
         return(x1)
       }
     )
-    names(cfa_fit) <- names(cfa_par) <- names(cfa_keys) <- cfa_names
-    lapply(
-      cfa_par,
-      function(x) {
-        if (sum(x$op == "|") > 0) {
-          stop(
-            paste(
-              "At least one element of 'cfa_fit' is a model with ordinal",
-              "variables, which are not currently supported in",
-              "'esem.from.mods'. To use the function, re-run the input models",
-              "with all variables treated as continuous."
-            )
+    if (sum(sapply(cfa_par, function(x) sum(x$op == "|") > 0)) > 0) {
+      warning(
+        paste(
+          "At least one element of 'cfa_fit' is a model with ordinal",
+          "variables, which are not currently supported in",
+          "'esem.from.mods()'. The model treated all variables as continuous."
+        )
+      )
+    }
+    if (!is.null(names(cfa_fit))) {
+      if (sum(names(cfa_fit) != cfa_names) > 0) {
+        warning(
+          paste(
+            "The names of 'cfa_fit' do not match the general factor names.",
+            "Names of returned objects are based on factor names",
+            "so they will not match the names of 'cfa_fit'."
           )
-        }
+        )
       }
-    )
+    }
+    names(cfa_fit) <- names(cfa_par) <- names(cfa_keys) <- cfa_names
     if (sum(table(names(cfa_keys)) > 1) > 0) {
       stop(
         paste(
@@ -644,22 +649,15 @@ esem.from.mods <- function(
         names(tmp)[tmp == max(tmp)]
       }
     )
-    names(bif_par) <- bif_names
-    lapply(
-      bif_par,
-      function(x) {
-        if (sum(x$op == "|") > 0) {
-          stop(
-            paste(
-              "At least one element of 'bif_fit' is a model with ordinal",
-              "variables, which are not currently supported in",
-              "'esem.from.mods'. To use the function, re-run the input models",
-              "with all variables treated as continuous."
-            )
-          )
-        }
-      }
-    )
+    if (sum(sapply(bif_par, function(x) sum(x$op == "|") > 0)) > 0) {
+      warning(
+        paste(
+          "At least one element of 'bif_fit' is a model with ordinal",
+          "variables, which are not currently supported in",
+          "'esem.from.mods()'. The model treated all variables as continuous."
+        )
+      )
+    }
     if (!is.null(names(bif_fit))) {
       if (sum(names(bif_fit) != bif_names) > 0) {
         warning(
@@ -671,7 +669,7 @@ esem.from.mods <- function(
         )
       }
     }
-    names(bif_keys) <- bif_names
+    names(bif_fit) <- names(bif_keys) <- names(bif_par) <- bif_names
     if (sum(table(names(bif_keys)) > 1) > 0) {
       stop(
         paste(
@@ -759,8 +757,7 @@ esem.from.mods <- function(
         paste(
           "At least one element of 'efa_fit' is a model with ordinal",
           "variables, which are not currently supported in",
-          "'esem.from.mods'. To use the function, re-run the input models",
-          "with all variables treated as continuous."
+          "'esem.from.mods()'. The model treated all variables as continuous."
         )
       )
     }
@@ -849,15 +846,19 @@ esem.from.mods <- function(
     )
   }
   if (!is.null(bif_fit) & !is.null(cfa_fit)) {
-    mods <- c(mods_cfa, mods_bif)
+    mods0 <- c(mods_cfa, mods_bif)
     keys_s <- c(cfa_keys, bif_keys)
   } else if (!is.null(cfa_fit)) {
-    mods <- mods_cfa
+    mods0 <- mods_cfa
     keys_s <- cfa_keys
   } else {
-    mods <- mods_bif
+    mods0 <- mods_bif
     keys_s <- bif_keys
   }
+  mods <- mapply(
+    function(x, y) ifelse(y == "", x, paste0(c(x, y), collapse = "\n")),
+    x = mods0, y = mod_extra, SIMPLIFY = FALSE
+  )
   mod_out <- sem.check(
     mods,
     data,
