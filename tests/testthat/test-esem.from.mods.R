@@ -256,15 +256,15 @@ test_that(
     efa_fit_ord <- efa.from.keys(
       keys_e, BFIGritHope, fit_save = FALSE, ordered = names(BFIGritHope)
     )$fit
-    expect_error(
+    expect_warning(
       esem.from.mods(BFIGritHope, keys_e, cfa_fit_ord),
       "one element of 'cfa_fit' is a model with ordinal variables"
     )
-    expect_error(
+    expect_warning(
       esem.from.mods(BFIGritHope, keys_e, bif_fit = bif_fit_ord),
       "one element of 'bif_fit' is a model with ordinal variables"
     )
-    expect_error(
+    expect_warning(
       esem.from.mods(BFIGritHope, efa_fit = efa_fit_ord, cfa_fit = cfa_fit),
       "one element of 'efa_fit' is a model with ordinal variables"
     )

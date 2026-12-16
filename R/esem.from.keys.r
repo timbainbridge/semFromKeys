@@ -753,7 +753,7 @@ esem.from.mods <- function(
   if (is.null(keys_e) & !is.null(efa_fit)) {
     efa_par <- parameterEstimates(efa_fit)
     if (sum(efa_par$op == "|") > 0) {
-      stop(
+      warning(
         paste(
           "At least one element of 'efa_fit' is a model with ordinal",
           "variables, which are not currently supported in",
