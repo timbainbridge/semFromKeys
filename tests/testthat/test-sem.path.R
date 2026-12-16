@@ -195,11 +195,16 @@ test_that(
   "Not objects of type 'lavaan'",
   {
     path <- "grit_p ~ grit_c + hope_p\nhope_p ~ hope_a"
-    fit <- cfa_fit
-    fit[2] <- "Hello"
+    fit_c <- cfa_fit
+    fit_c[2] <- "Hello"
+    fit_b <- bif_fit["hope"]
+    fit_b[1] <- "HelloWorld"
     expect_error(
-      sem.path(path, BFIGritHope, fit),
-      "not objects of type lavaan"
+      sem.path(path, BFIGritHope, fit_c), "not objects of type lavaan"
+    )
+    path <- "grit_p ~ grit_c + hope_p\nhope_p ~ hope_a"
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit, fit_b), "not objects of type lavaan"
     )
   }
 )
@@ -244,10 +249,38 @@ test_that(
     cfa_fit_ord <- cfa.from.keys(
       keys, BFIGritHope, fit_save = FALSE, ordered = names(BFIGritHope)
     )$fit
+    bif_fit_ord <- bifactor.from.keys(
+      keys_g, keys_b, keys, BFIGritHope, fit_save = FALSE,
+      ordered = names(BFIGritHope)
+    )$fit
     path <- "grit_p ~ grit_c + hope_p\nhope_p ~ hope_a"
+    path2 <- "grit ~ hope"
     expect_warning(
       sem.path(path, BFIGritHope, cfa_fit_ord),
       "one element of 'cfa_fit' is a model with ordinal variables"
+    )
+    expect_warning(
+      sem.path(path2, BFIGritHope, bif_fit = bif_fit_ord),
+      "one element of 'bif_fit' is a model with ordinal variables"
+    )
+  }
+)
+test_that(
+  "Bi-factor names",
+  {
+    b_fit <- bif_fit
+    names(b_fit)[1] <- "Hello"
+    path <- "grit ~ hope"
+    expect_warning(
+      sem.path(path, BFIGritHope, bif_fit = b_fit),
+      "one of the names of 'bif_fit' does not match its general factor name"
+    )
+    b_fit <- bif_fit
+    b_fit[2] <- bif_fit[1]
+    names(b_fit)[2] <- "hope"
+    expect_error(
+      suppressWarnings(sem.path(path, BFIGritHope, bif_fit = b_fit)),
+      "two.*models in 'bif_fit' have general factors with the same name"
     )
   }
 )

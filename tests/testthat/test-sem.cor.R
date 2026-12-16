@@ -792,6 +792,18 @@ test_that(
   }
 )
 test_that(
+  "'item_rel' length != items length",
+  {
+    expect_error(
+      sem.cor(
+        BFIGritHope, cfa_fit[1:2], items = paste0("bfi_e1_", 1:2),
+        item_rel = c(.65, .7, .75)
+      ),
+      "'item_rel' must be.*length equal to the length of 'items'"
+    )
+  }
+)
+test_that(
   "Fitted objects rather than lists",
   {
     cors <- expect_no_error(
@@ -849,20 +861,10 @@ test_that(
 test_that(
   "Correlated residuals in input",
   {
-    mods <- mapply(
-      x = keys[3:4], xn = names(keys[3:4]),
-      FUN = function(x, xn) {
-        paste0(
-          paste(xn, "=~", paste0(x, collapse = " + ")),
-          "\n",
-          paste(x[1], "~~", x[2])
-        )
-      }
-    )
-    fit_y <-
-      lapply(mods, function(x) lavaan::cfa(x, BFIGritHope, std.lv = TRUE))
+    extra <- sapply(keys[3:4], function(x) paste(x[1], "~~", x[2]))
+    fit_y <- cfa.from.keys(keys[3:4], BFIGritHope, extra)$fit
     # nagy = TRUE
-    cors <- sem.cor(BFIGritHope, fit_y)
+    cors <- sem.cor(BFIGritHope, fit_y, items = "bfi_c2_2")
     pars <- parameterEstimates(cors$fit[[1]])
     expect_equal(
       sum(
@@ -870,6 +872,7 @@ test_that(
       ),
       1
     )
+    pars <- parameterEstimates(cors$fit[[2]])
     expect_equal(
       sum(
         pars$lhs == keys[[4]][1] & pars$op == "~~" & pars$rhs == keys[[4]][2]
@@ -877,7 +880,7 @@ test_that(
       1
     )
     # nagy = FALSE
-    cors <- sem.cor(BFIGritHope, fit_y, nagy = FALSE)
+    cors <- sem.cor(BFIGritHope, fit_y, nagy = FALSE, items = "bfi_c2_2")
     pars <- parameterEstimates(cors$fit[[1]], remove_step1 = FALSE)
     expect_equal(
       sum(
@@ -885,6 +888,7 @@ test_that(
       ),
       1
     )
+    pars <- parameterEstimates(cors$fit[[2]], remove_step1 = FALSE)
     expect_equal(
       sum(
         pars$lhs == keys[[4]][1] & pars$op == "~~" & pars$rhs == keys[[4]][2]

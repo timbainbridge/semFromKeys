@@ -509,5 +509,32 @@ test_that(
       ),
       "found in 'extra' but do.* not match either a variable name"
     )
+    expect_error(
+      cfa.from.keys(
+        keys, BFIGritHope, extra = "foobar ~~ helloWorld", fit_save = FALSE
+      ),
+      "found in 'extra' but do.* not match either a variable name"
+    )
+  }
+)
+test_that(
+  "Short scale warnings and errors",
+  {
+    cfa_keys <- keys
+    cfa_keys$grit_c <- keys$grit_c[1:3]
+    cfa_keys$grit_p <- keys$grit_p[1:2]
+    cfa_keys$hope_a <- keys$hope_a[1]
+    expect_error(
+      expect_warning(
+        expect_warning(
+          cfa.from.keys(
+            cfa_keys, BFIGritHope, extra = "grit_c_1 ~~ grit_c_2"
+          ),
+          "3 items in 'grit_c', there are not enough degrees of freedom"
+        ),
+        "is only length 2. Model results may be poor"
+      ),
+      "is only length 1. Model cannot be run"
+    )
   }
 )

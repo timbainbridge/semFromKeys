@@ -1,7 +1,10 @@
 test_that(
-  "Test normal behaviour: EFA and CFA only",
+  "Test normal behaviour: EFA, CFA only, and extra",
   {
-    esem_fit <- esem.from.mods(BFIGritHope, keys_e, cfa_fit, fit_save = FALSE)
+    esem_fit <- esem.from.mods(
+      BFIGritHope, keys_e, cfa_fit, fit_save = FALSE,
+      extra = c("hope_a_1 ~~ hope_a_2", "grit_c_1 ~~ bfi_c2_1")
+    )
     expect_equal(length(esem_fit), 4)
     expect_equal(length(esem_fit$fit), length(keys))
     expect_equal(length(esem_fit$par), length(keys))
@@ -10,6 +13,12 @@ test_that(
     )
     expect_equal(length(esem_fit$b), length(keys))
     expect_equal(nrow(esem_fit$r2), length(keys))
+    par <- esem_fit$par_std$grit_c
+    expect_equal(nrow(par[par$lhs == "bfi_c2_1" & par$rhs == "grit_c_1", ]), 1)
+    par1 <- esem_fit$par_std$hope_a
+    expect_equal(
+      nrow(par1[par1$lhs == "hope_a_1" & par1$rhs == "hope_a_2", ]), 1
+    )
   }
 )
 test_that(
@@ -174,6 +183,23 @@ test_that(
     )
   }
 )
+test_that(
+  "Names do not match",
+  {
+    fit_c <- cfa_fit[1]
+    names(fit_c)[1] <- "Hello"
+    fit_b <- bif_fit[1]
+    names(fit_b)[1] <- "Hello"
+    expect_warning(
+      esem.from.mods(BFIGritHope, keys_e, fit_c, fit_save = FALSE),
+      "The names of 'cfa_fit' do not match the general factor names"
+    )
+    expect_warning(
+      esem.from.mods(BFIGritHope, keys_e, bif_fit = fit_b, fit_save = FALSE),
+      "The names of 'bif_fit' do not match the general factor names"
+    )
+  }
+)
 # Item in a group factor but not in the general factor should be sorted during
 # bifactor creation, not here.
 test_that(
@@ -259,6 +285,25 @@ test_that(
                pars$rhs == "hope_a_2", ]
       ),
       1
+    )
+  }
+)
+test_that(
+  "Items in extra not in models",
+  {
+    expect_error(
+      esem.from.mods(
+        BFIGritHope, keys_e, cfa_fit, fit_save = FALSE,
+        extra = c("Hello ~~ hope_a_2", "grit_c_1 ~~ bfi_c2_1")
+      ),
+      "was found in 'extra' but does not match either a variable name"
+    )
+    expect_error(
+      esem.from.mods(
+        BFIGritHope, keys_e, cfa_fit, fit_save = FALSE,
+        extra = c("Hello ~~ hope_a_2", "World ~~ bfi_c2_1")
+      ),
+      "were found in 'extra' but do not match either a variable name"
     )
   }
 )

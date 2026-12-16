@@ -24,8 +24,9 @@ test_that(
   "Works with keys, keys_g, items, and 'fit_save = TRUE'",
   {
     r2d <- r2.change(
-      BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("hope", "bfi_c2_2"),
-      keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = TRUE
+      BFIGritHope, X = "hope_a", Y = "hope_p", Z = c("grit", "bfi_c2_2"),
+      keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = TRUE,
+      est = "ML"
     )
     expect_equal(length(r2d), 5)
     expect_equal(nrow(r2d$fit_measures), 2)
@@ -113,7 +114,23 @@ test_that(
   }
 )
 test_that(
-  "Works with ordered, non-default est, and bootstraps",
+  "Works with ordered, default est, and bootstraps",
+  {
+    # Does not find a solution if just using bfi_c2_2 as is
+    data <- BFIGritHope
+    data$bfi_c2_21 <- ifelse(data$bfi_c2_2 >= 4, 1, 0)
+    r2d <- suppressWarnings(
+      r2.change(
+        data, X = "grit_c", Z = "grit_p", Y = "bfi_c2_21",
+        keys = keys, fit_save = FALSE, ordered = "bfi_c2_21", boot = 20
+      )
+    )
+    expect_equal(length(r2d), 4)
+    expect_equal(length(r2d$dr2), 5)
+  }
+)
+test_that(
+  "Works with ordered, non-default est",
   {
     # Does not find a solution if just using bfi_c2_2 as is
     data <- BFIGritHope
@@ -121,10 +138,10 @@ test_that(
     r2d <- r2.change(
       data, X = "grit_c", Z = "grit_p", Y = "bfi_c2_21",
       keys = keys, fit_save = FALSE, ordered = "bfi_c2_21",
-      est = c(ordered = "DWLS", contin = "ML"), boot = 20
+      est = c(ordered = "DWLS", contin = "ML")
     )
     expect_equal(length(r2d), 4)
-    expect_equal(length(r2d$dr2), 5)
+    expect_equal(length(r2d$dr2), 2)
   }
 )
 test_that(
@@ -312,6 +329,100 @@ test_that(
         keys = keys, fit_save = TRUE
       ),
       "Single item variables cannot be correlated with any other variables"
+    )
+  }
+)
+test_that(
+  "conf_level out of bounds",
+  {
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("hope", "bfi_c2_2"),
+        keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = FALSE,
+        conf_level = 1
+      ),
+      "'conf_level' must be numeric between 0 and 1."
+    )
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("hope", "bfi_c2_2"),
+        keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = FALSE,
+        conf_level = 0
+      ),
+      "'conf_level' must be numeric between 0 and 1."
+    )
+  }
+)
+test_that(
+  "'item_rel' and 'items' different lengths",
+  {
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+        keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
+        item_rel = (1:3) * .33
+      ),
+      "When 'item_rel' is greater than length 1"
+    )
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+        keys = keys, fit_save = FALSE, item_rel = (1:3) * .33
+      ),
+      "When 'item_rel' is greater than length 1"
+    )
+  }
+)
+test_that(
+  "'items' needlessly specified",
+  {
+    expect_warning(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+        keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
+        item_rel = .7
+      ),
+      "'items' is only used to match 'item_rel' with items when 'item_rel'"
+    )
+  }
+)
+test_that(
+  "More items in 'items' than necessary",
+  {
+    expect_warning(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+        keys = keys, fit_save = FALSE,
+        items = c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"), item_rel = (6:8)*.1
+      ),
+      "More items are listed in 'items' than are included in X, Y, or Z."
+    )
+  }
+)
+test_that(
+  "Correlated items in 'extra'",
+  {
+    expect_warning(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+        keys = keys, fit_save = FALSE, extra = "bfi_c2_1 ~~ bfi_c2_2"
+      ),
+      "Single item variables cannot be correlated with any other"
+    )
+  }
+)
+test_that(
+  "Unnamed non-default est",
+  {
+    data <- BFIGritHope
+    data$bfi_c2_21 <- ifelse(data$bfi_c2_2 >= 4, 1, 0)
+    expect_error(
+      r2.change(
+        data, X = "grit_c", Z = "grit_p", Y = "bfi_c2_21",
+        keys = keys, fit_save = FALSE, ordered = "bfi_c2_21",
+        est = c("DWLS", "ML")
+      ),
+      "When 'est' is specified as a length 2 vector, it must be named"
     )
   }
 )

@@ -241,7 +241,14 @@ test_that(
         keys_g, keys_b, keys, BFIGritHope, extra = "grit_c_1 ~~ helloWorld",
         fit_save = FALSE
       ),
-      "found in 'extra' but do.* not match either a variable name"
+      "found in 'extra' but does not match either a variable name"
+    )
+    expect_error(
+      bifactor.from.keys(
+        keys_g, keys_b, keys, BFIGritHope, extra = "foobar ~~ helloWorld",
+        fit_save = FALSE
+      ),
+      "found in 'extra' but do not match either a variable name"
     )
   }
 )

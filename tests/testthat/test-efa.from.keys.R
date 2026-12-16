@@ -46,6 +46,21 @@ test_that(
     expect_true(inherits(efa_fit$fit, "lavaan"))
   }
 )
+test_that(
+  "Test normal behaviour when variables are ordered",
+  {
+    dat <- as.data.frame(
+      lapply(
+        BFIGritHope[grep("bfi", names(BFIGritHope))],
+        function(x) as.ordered(x)
+      )
+    )
+    efa_fit <- efa.from.keys(keys_e, dat, ordered = names(dat), fit_save = TRUE)
+    expect_equal(length(efa_fit), 3)
+    expect_true(inherits(efa_fit$par, "lavaan.data.frame"))
+    expect_true(inherits(efa_fit$fit, "lavaan"))
+  }
+)
 
 # keys_e goes to keys_e in sem.check, not keys_s, so needs to be tested
 test_that(
@@ -155,6 +170,12 @@ test_that(
     expect_error(
       efa.from.keys(
         keys_e, BFIGritHope, extra = "bfi_e1_1 ~~ helloWorld", fit_save = FALSE
+      ),
+      "found in 'extra' but do.* not match either a variable name"
+    )
+    expect_error(
+      efa.from.keys(
+        keys_e, BFIGritHope, extra = "foobar ~~ helloWorld", fit_save = FALSE
       ),
       "found in 'extra' but do.* not match either a variable name"
     )
