@@ -215,8 +215,8 @@ independent scales with the better measurement of latent variable models, not
 to create a model that describes the data adequately.
 Moreover, given interpretational confounding has been dealt with and all
 structural paths are specified, fit is entirely determined by the measurement
-models or unspecified correlations between item residuals, neither of which
-can affect the structural parameters given Interpretation Confounding has
+models and unspecified correlations between item residuals, neither of which
+can affect the structural parameters given interpretation confounding has
 been addressed. Therefore, fit is entirely uninformative for the parameters
 of interest.
 }
@@ -395,5 +395,5 @@ Journal of Personality and Social Psychology, 113(1), 117-143.
 https://doi.org/10.1037/pspp0000096.
 }
 \seealso{
-\link{sem.check}, \link[lavaan:sam]{lavaan::sam}
+\code{\link[=sem.check]{sem.check()}}, \code{\link[lavaan:sam]{lavaan::sam()}}
 }

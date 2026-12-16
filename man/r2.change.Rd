@@ -13,8 +13,8 @@ r2.change(
   keys_g = NULL,
   keys_b = NULL,
   extra = NULL,
-  items = NULL,
   item_rel = NULL,
+  items = NULL,
   boot = NULL,
   conf_level = 0.95,
   seed = NULL,
@@ -62,10 +62,18 @@ Leave \code{keys_b = NULL} when no bi-factor models are required.}
 The argument can be used to set constraints, fix parameters to specific
 values, or allow correlations between item residuals.}
 
+\item{item_rel}{Either a single number to set all item reliabilities or a vector of
+length equal to the length of \code{items}.
+The default (\code{NULL}) allows the value to be free (which assumes perfect
+reliability).
+\code{item_rel} values must be between 0 and 1.
+Irrelevant if \code{items = NULL}.}
+
 \item{items}{A vector of single-item indicators.
 Only required to specify item reliabilities of length greater than 1
 (see \code{item_rel}).
-Otherwise, items can be specified in X, Y, or Z.}
+Otherwise, items can be specified in X, Y, or Z.
+Irrelevant if \code{item_rel = NULL} or if the length of \code{item_rel} is 1.}
 
 \item{boot}{Numeric or \code{NULL}.
 If \code{NULL}, then bootstrap confidence intervals are not calculated.
