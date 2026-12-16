@@ -855,10 +855,14 @@ esem.from.mods <- function(
     mods0 <- mods_bif
     keys_s <- bif_keys
   }
-  mods <- mapply(
-    function(x, y) ifelse(y == "", x, paste0(c(x, y), collapse = "\n")),
-    x = mods0, y = mod_extra, SIMPLIFY = FALSE
-  )
+  if (is.null(extra)) {
+    mods <- mods0
+  } else {
+    mods <- mapply(
+      function(x, y) ifelse(y == "", x, paste0(c(x, y), collapse = "\n")),
+      x = mods0, y = mod_extra, SIMPLIFY = FALSE
+    )
+  }
   mod_out <- sem.check(
     mods,
     data,
