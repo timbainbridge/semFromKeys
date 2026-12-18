@@ -24,6 +24,7 @@
 #' The default (`NULL`) allows the value to be free (which assumes perfect
 #' reliability).
 #' `item_rel` values must be between 0 and 1.
+#' If longer than length 1, reliabilities must be in the order of `items`.
 #' Irrelevant if `items = NULL`.
 #' @param name
 #' A string indicating a subdirectory where model outputs will be saved when
