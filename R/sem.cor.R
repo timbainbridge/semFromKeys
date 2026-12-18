@@ -469,7 +469,23 @@ sem.cor <- function(
             xfn <- unique(x$lhs[x$op == "=~"])
             yfn <- unique(y$lhs[y$op == "=~"])
             key_x <- unique(x$rhs[x$op == "=~"])
+            if (length(key_x) < 3) {
+              stop(
+                paste0(
+                  "The measurement model for '", xfn, "' has fewer than 3 ",
+                  "items, which is currently not supported."
+                )
+              )
+            }
             key_y <- unique(y$rhs[y$op == "=~"])
+            if (length(key_y) < 3) {
+              stop(
+                paste0(
+                  "The measurement model for '", yfn, "' has fewer than 3 ",
+                  "items, which is currently not supported."
+                )
+              )
+            }
             key0 <- unique(c(key_y, key_x))
             ns <- sum(nagy_sel[c(xn, yn)]) == 2
             # Any shared items?
@@ -684,7 +700,15 @@ sem.cor <- function(
           y1u <- y[y$op == "~~" & y$lhs != yn, ]
           y1v <- y[y$lhs == y$rhs & y$lhs == yn, ]
           y1e <- y[y$op == "~~" & y$lhs != y$rhs, ]
-          key_y <- unique(y1$rhs[y1$op == "=~"])
+        }
+        key_y <- unique(y1$rhs[y1$op == "=~"])
+        if (length(key_y) < 3) {
+          stop(
+            paste0(
+              "The measurement model for '", yfn, "' has fewer than 3 ",
+              "items, which is currently not supported."
+            )
+          )
         }
         item_overlap <- items[items %in% y$rhs]
         if (length(item_overlap) > 0) {
