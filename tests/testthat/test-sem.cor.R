@@ -969,11 +969,16 @@ test_that(
     keys_short <- keys[3:4]
     keys_short[[1]] <- keys_short[[1]][1:2]
     cfa_fit <- suppressWarnings(cfa.from.keys(keys_short, BFIGritHope))
-    expect_warning(
-      cors <- sem.cor(BFIGritHope, cfa_fit$fit, nagy = FALSE),
-      "includes fewer than three items"
+    # cors <-
+    expect_error(
+      sem.cor(BFIGritHope, cfa_fit$fit, nagy = FALSE),
+      "fewer than 3 items, which is currently not supported"
     )
-    expect_equal(nrow(cors$cor_mat), 2)
+    # expect_equal(nrow(cors$cor_mat), 2)
+    expect_error(
+      sem.cor(BFIGritHope, cfa_fit$fit[2], cfa_fit$fit[1], nagy = FALSE),
+      "fewer than 3 items, which is currently not supported"
+    )
   }
 )
 test_that(
