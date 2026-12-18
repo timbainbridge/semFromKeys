@@ -474,36 +474,39 @@ r2.change <- function(
     extra_vars <- lapply(
       extra,
       function(y) {
+        tmp0 <- ifelse(grepl("==|>|<", y), NA, y)
         tmp <- stringr::str_split(
-          gsub("((\\+|~~|~|<|>).*?(\\*))", " ", y), "\\+|~|=|<|>|\n| ",
+          gsub("((\\+|~~|~).*?(\\*))", " ", tmp0), "\\+|~|\n| ",
           simplify = TRUE
         )
         tmp[tmp != ""]
       }
     )
-    if (!is.null(extra)) {
-      error_factor <- mapply(
-        x = extra_vars, y = extra,
-        FUN = function(x, y) {
-          any(x %in% c(names(keys_c), names(keys_g))) & !grepl("\\*", y)
-        }
-      )
-      if (any(error_factor)) {
-        stop(
-          paste(
-            "Including latent variables in 'extra' is rarely useful in",
-            "'r2.change()'.",
-            "\n  Allowing correlations with item residuals and latent",
-            "variables does not free them (as 'lavaan::sam()' fixes them at 0",
-            "regardless),\n  and all structural parameters are included in the",
-            "models by default.",
-            "\n  The option is available only so correlations with latent",
-            "variables can be fixed, which is not the case for the following",
-            "element(s) of 'extra':\n    ",
-            paste(extra[error_factor], collapse = "\n   ")
-          )
-        )
+    ex_sel <- sapply(extra_vars, function(x) any(!is.na(x)))
+    extra_vars <- extra_vars[ex_sel]
+    extra_ineq <- extra[!ex_sel]
+    extra <- extra[ex_sel]
+    error_factor <- mapply(
+      x = extra_vars, y = extra,
+      FUN = function(x, y) {
+        any(x %in% c(names(keys_c), names(keys_g))) & !grepl("\\*", y)
       }
+    )
+    if (any(error_factor)) {
+      stop(
+        paste(
+          "Including latent variables in 'extra' is rarely useful in",
+          "'r2.change()'.",
+          "\n  Allowing correlations with item residuals and latent",
+          "variables does not free them (as 'lavaan::sam()' fixes them at 0",
+          "regardless),\n  and all structural parameters are included in the",
+          "models by default.",
+          "\n  The option is available only so correlations with latent",
+          "variables can be fixed, which is not the case for the following",
+          "element(s) of 'extra':\n    ",
+          paste(extra[error_factor], collapse = "\n   ")
+        )
+      )
     }
     if (sum(unlist(extra_vars) %in% items) > 0) {
       ex_i0 <- unlist(extra_vars)[unlist(extra_vars) %in% items]
@@ -642,6 +645,7 @@ r2.change <- function(
         )
       }
     }
+    ex_ineq_term <- sapply(extra_ineq, function(y) gsub(" |(==|>|<).*", "", y))
     mod_extra_c <- unlist(
       sapply(
         keys_c,
@@ -650,6 +654,24 @@ r2.change <- function(
             xv = extra_vars, x = extra,
             FUN = function(xv, x) {
               if (sum(!xv %in% k) == 0) {
+                x
+              } else {
+                ""
+              }
+            }
+          )
+          tmp[tmp != ""]
+        }
+      )
+    )
+    mod_ineq_c <- unlist(
+      sapply(
+        mod_extra_c,
+        function(m) {
+          tmp <- mapply(
+            xt = ex_ineq_term, x = extra_ineq,
+            FUN = function(xt, x) {
+              if (grepl(xt, m)) {
                 x
               } else {
                 ""
@@ -678,6 +700,37 @@ r2.change <- function(
         }
       )
     )
+    mod_ineq_b <- unlist(
+      sapply(
+        mod_extra_b,
+        function(m) {
+          tmp <- mapply(
+            xt = ex_ineq_term, x = extra_ineq,
+            FUN = function(xt, x) {
+              if (grepl(xt, m)) {
+                x
+              } else {
+                ""
+              }
+            }
+          )
+          tmp[tmp != ""]
+        }
+      )
+    )
+    ineq_exclude <- extra_ineq[!extra_ineq %in% c(mod_ineq_c, mod_ineq_b)]
+    if (length(ineq_exclude) > 0) {
+      warning(
+        paste(
+          "The following code in 'extra' was deemed to be an inequality and ",
+          "was not included in the final model, likely due to its partner ",
+          "being excluded earlier.",
+          "\n  Check other warnings to find omitted code or examine this code ",
+          "carefully for errors.\n   ",
+          paste(ineq_exclude, collapse = "\n   ")
+        )
+      )
+    }
     mod_extra_gen <- unlist(
       sapply(extra, function(x) x[!x %in% c(mod_extra_c, mod_extra_b)])
     )
@@ -710,7 +763,8 @@ r2.change <- function(
         kc = keys_c, kcn = names(keys_c),
         FUN = function(kc, kcn) paste(kcn, "=~", paste(kc, collapse = " + "))
       ),
-      mod_extra_c
+      mod_extra_c,
+      mod_ineq_c
     ),
     collapse = "\n"
   )
@@ -738,7 +792,8 @@ r2.change <- function(
           )
         }
       ),
-      mod_extra_b
+      mod_extra_b,
+      mod_ineq_b
     ),
     collpse = ""
   )
