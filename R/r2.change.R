@@ -93,7 +93,7 @@
 #' "Interpretational Confounding" sections.
 #'
 #' Ordinal variables are supported with the `ordered` argument, which works
-#' identically to the `ordered` argument in [lavaan::sem()].
+#' identically to the `ordered` argument in [lavaan::sam()].
 #' Ordinal variables will trigger the "global" SAM method to be used instead of
 #' the "local" SAM method since it supports ordinal estimators in the structural
 #' model.
@@ -112,6 +112,28 @@
 #' To set different reliabilities for different items, `item_rel` must be a
 #' named vector where names are the item names and values are the reliability
 #' values (see examples).
+#'
+#' `extra` can be used to add "extra" `lavaan` code to the model.
+#' Typically, this would be used to add correlated residuals between items
+#' of the same latent variable.
+#' There are a few things to note with how code functions in [lavaan:sam()] when
+#' straying beyond the standard case.
+#' First, [lavaan:sam()] does not freely estimate correlations between an
+#' item residual and another factor.
+#' If these are freed in code, they remain fixed at 0.
+#' They can fixed to another value in `extra` if that is desireable for some
+#' reason.
+#' Second, allowing correlated residuals between two items on different factors
+#' merges the measurement models.
+#' In general, this should not be done unless the items come from conceptually
+#' related scales where the correlation is expected (e.g., facets of a broader
+#' scale) because doing so undermines the treatment of interpretational
+#' confounding.
+#' Moreover, the main reason to do so would be to improve model fit but that is
+#' not an issue for the model nor its purpose--the `r2.change()` function aims
+#' to determine incremental validity, not to find a good fit of the data, and
+#' the SAM method resolves measurement issues with poor fit at the structural
+#' level.
 #'
 #' @section Bootstrap Confidence Intervals:
 #'
@@ -406,7 +428,6 @@ r2.change <- function(
     }
     item_rel <- item_rel[items[items %in% items_sp]]
   }
-
   keys_s <- c(unlist(keys_g), unlist(keys_c), items, items_o)
   if (X %in% items) {
     X <- paste0(X, "_l")
@@ -434,25 +455,69 @@ r2.change <- function(
   }
   if (!is.null(extra)) {
     extra <- unlist(lapply(extra, function(y) stringr::str_split(y, "\n")))
-
-    #### Adapted from cfa.from.keys #####
+    ex_fac <- grepl("=~", extra)
+    if (any(ex_fac)) {
+      stop(
+        paste0(
+          "The following 'extra' code included '=~', which is currently not ",
+          "supported. ",
+          "\n  Please include items that define factors in 'keys' or 'keys_g' ",
+          "instead.\n    ", paste(extra[ex_fac], collapse = "\n   ")
+        )
+      )
+    }
     # Removal all fixed values and parameter names; remove punctuation
     extra_vars <- lapply(
       extra,
       function(y) {
         tmp <- stringr::str_split(
-          gsub("((\\+|~~|~).*?(\\*))", " ", y), "\\+|~|=|\n| ", simplify = TRUE
+          gsub("((\\+|~~|~|<|>).*?(\\*))", " ", y), "\\+|~|=|<|>|\n| ",
+          simplify = TRUE
         )
         tmp[tmp != ""]
       }
     )
+    if (!is.null(extra)) {
+      error_factor <- mapply(
+        x = extra_vars, y = extra,
+        FUN = function(x, y) {
+          any(x %in% c(names(keys_c), names(keys_g))) & !grepl("\\*", y)
+        }
+      )
+      if (any(error_factor)) {
+        stop(
+          paste(
+            "Including latent variables in 'extra' is rarely useful in",
+            "'r2.change()'.",
+            "\n  Allowing correlations with item residuals and latent",
+            "variables does not free them (as 'lavaan::sam()' fixes them at 0",
+            "regardless),\n  and all structural parameters are included in the",
+            "models by default.",
+            "\n  The option is available only so correlations with latent",
+            "variables can be fixed, which is not the case for the following",
+            "element(s) of 'extra':\n    ",
+            paste(extra[warn_factor], collapse = "\n   ")
+          )
+        )
+      }
+    }
     if (sum(unlist(extra_vars) %in% items) > 0) {
       ex_i0 <- unlist(extra_vars)[unlist(extra_vars) %in% items]
-      ex_i <- c(
-        # Items with unspecified reliability or items with reliability of 1
-        # cannot be included in extra.
-        ex_i0[(!ex_i0 %in% items_sp)], ex_i0[names(item_rel)[item_rel == 1]]
-      )
+      if (is.null(item_rel)) {
+        ex_i <- ex_i0
+      } else if (length(item_rel) == 1) {
+        if (item_rel == 1) {
+          ex_i <- ex_i0
+        } else {
+          ex_i <- NULL
+        }
+      } else {
+        ex_i <- c(
+          # Items with unspecified reliability or items with reliability of 1
+          # cannot be included in extra.
+          ex_i0[(!ex_i0 %in% items_sp)], ex_i0[names(item_rel)[item_rel == 1]]
+        )
+      }
       if (length(ex_i) >= 1) {
         extra_vars <- lapply(
           extra_vars,
@@ -479,12 +544,15 @@ r2.change <- function(
             "Single-item variables with unspecified reliability or ",
             "reliability of 1 cannot be correlated with any other ",
             "variables in 'extra'. ",
-            "\n  The following items fail this condition, so any 'extra' code ",
-            "including them has been excluded from the models.",
+            "\n  The following items fail this condition, so any 'extra' ",
+            "code including them has been excluded from the models.",
             "\n    ", paste(ex_i, collapse = "\n    ")
           )
         )
       }
+    }
+    # 'extra' might have become NULL due to changes above
+    if (!is.null(extra)) {
       ex_2i <- sapply(
         extra_vars,
         function(x) ifelse(sum(items %in% x) >= 2, TRUE, FALSE)
@@ -494,50 +562,80 @@ r2.change <- function(
           paste0(
             "Multiple single-item indicators cannot be included in the same ",
             "equation in 'extra'. ",
-            "\n  The following items fail this condition and have been ",
-            "excluded from the models.",
-            "\n    ", paste(extra[!ex_2i], collapse = "\n   ")
+            "\n  The following code includes an item that fails this ",
+            "condition and has been excluded from the models.",
+            "\n    ", paste(extra[ex_2i], collapse = "\n   ")
           )
         )
-        extra_vars <- extra_vars[ex_2i]
-        extra <- extra[ex_2i]
+        extra_vars <- extra_vars[!ex_2i]
+        extra <- extra[!ex_2i]
       }
     }
-    extra_vars1 <- unique(unlist(extra_vars))
-    extra_vars2 <- extra_vars1[!extra_vars1 %in%
-                                 c(unlist(keys_s), names(keys_g), names(keys))]
-    if (length(extra_vars2) > 0) {
-      warning(
-        paste0(
-          "The following items were found in 'extra' but do not match ",
-          "either a variable name in a keys list, an X, Y, or Z variable, ",
-          "or standard lavaan code.",
-          "\n  Code with the variables has not been included in the models.",
-          "\n    ", paste(extra_vars2, collapse = "\n    ")
+    # 'extra' might have become NULL due to changes above
+    if (!is.null(extra)) {
+      extra_vars1 <- unique(unlist(extra_vars))
+      extra_vars2 <-
+        extra_vars1[!extra_vars1 %in%
+                      c(unlist(keys_s), names(keys_g), names(keys))]
+      if (length(extra_vars2) > 0) {
+        warning(
+          paste0(
+            "The following items were found in 'extra' but do not match ",
+            "either a variable name in a keys list, an X, Y, or Z variable, ",
+            "or standard lavaan code.",
+            "\n  Code with the variables has not been included in the models.",
+            "\n    ", paste(extra_vars2, collapse = "\n    ")
+          )
         )
-      )
-      extra_vars <- lapply(
+        extra_vars <- lapply(
+          extra_vars,
+          function(x) {
+            if (sum(x %in% extra_vars2)) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
+        extra <- sapply(
+          extra,
+          function(x) {
+            if (grep(paste0(extra_vars2, collapse = "|"), x)) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
+      }
+    }
+    if (!is.null(extra)) {
+      warn_difkey <- sapply(
         extra_vars,
         function(x) {
-          if (sum(x %in% extra_vars2)) {
-            NULL
-          } else {
-            x
-          }
+          sapply(
+            c(keys_c, keys_g),
+            function(k) {
+              tmp <- x %in% k & !wf
+              # All in k or none in k = FALSE, else TRUE
+              ifelse(length(tmp) == sum(tmp) | sum(tmp) == 0, FALSE, TRUE)
+            }
+          )
         }
       )
-      extra <- sapply(
-        extra,
-        function(x) {
-          if (grep(paste0(extra_vars2, collapse = "|"), x)) {
-            NULL
-          } else {
-            x
-          }
-        }
-      )
+      if (any(warn_difkey)) {
+        warning(
+          paste(
+            "Items from different keys were included in the same equation in",
+            "'extra'.",
+            "\n  This merges measurement models and it is generally not",
+            "advisable without good reason.",
+            "\n  Consider removing the following offending elements of",
+            "'extra':\n    ", paste(extra[warn_difkey], collapse = "\n   ")
+          )
+        )
+      }
     }
-    if (extra_vars1[extra_vars1 %in% ])
     mod_extra_c <- unlist(
       sapply(
         keys_c,
@@ -556,8 +654,6 @@ r2.change <- function(
         }
       )
     )
-    #### Adapted from cfa.from.keys #####
-
     mod_extra_b <- unlist(
       sapply(
         keys_g,
