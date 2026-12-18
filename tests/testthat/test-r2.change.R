@@ -98,13 +98,12 @@ test_that(
   }
 )
 test_that(
-  "Works with extra (of length 3)",
+  "Works with extra (of length > 1)",
   {
     r2d <- r2.change(
       BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
       extra = c(
-        "grit_c_1 ~~ grit_p_1\ngrit_c_2 ~~ grit_c_3",
-        "grit_p_2 ~~ grit_p_3",
+        "grit_c_2 ~~ grit_c_3\ngrit_p_2 ~~ grit_p_3",
         "hope_a_1 ~~ hope_p_1"
       ),
       keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = TRUE
@@ -187,7 +186,7 @@ test_that(
         BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_20",
         keys = keys, fit_save = FALSE
       ),
-      "'Z' variable is not included in 'keys', 'keys_g', or 'data'."
+      "'Z' are not included in 'keys', 'keys_g', or 'data'."
     )
   }
 )
@@ -296,7 +295,7 @@ test_that(
         BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
         keys = keys, fit_save = FALSE, extra = "grit_p_1 ~~ bfi_c2_1"
       ),
-      "was found in 'extra' but does not match"
+      "items were found in 'extra' but do not match"
     )
     expect_warning(
       r2.change(
@@ -341,7 +340,7 @@ test_that(
   }
 )
 test_that(
-  "More items in 'item_rel' than necessary",
+  "More or fewer items in 'item_rel' than necessary",
   {
     expect_warning(
       r2.change(
@@ -351,6 +350,15 @@ test_that(
           stats::setNames(6:8 * .1, c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"))
       ),
       "items were included in 'item_rel' but were not included in X, Y, or Z"
+    )
+    expect_warning(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p",
+        Z = c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"),
+        keys = keys, fit_save = FALSE,
+        item_rel = stats::setNames(6:7 * .1, c("bfi_c2_1", "bfi_c2_2"))
+      ),
+      "items were included in X, Y, or Z, but were not included in 'item_rel'"
     )
   }
 )
@@ -403,6 +411,65 @@ test_that(
         est = c("DWLS", "ML")
       ),
       "When 'est' is specified as a length 2 vector, it must be named"
+    )
+  }
+)
+test_that(
+  "'item_rel' issues",
+  {
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
+        keys = keys, item_rel = 1.01
+      ),
+      "'item_rel' must be greater than 0 and no more than 1"
+    )
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
+        keys = keys, item_rel = 0
+      ),
+      "'item_rel' must be greater than 0 and no more than 1"
+    )
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_2", "bfi_c2_2"),
+        keys = keys, item_rel = c(bfi_c2_2 = 1.01, bfi_c2_2 = 0)
+      ),
+      "elements of 'item_rel' must be greater than 0 and no more than 1"
+    )
+  }
+)
+test_that(
+  "'extra' including '=~'",
+  {
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
+        keys = keys, extra = "grit_c =~ grit_p_1"
+      ),
+      "'extra' code included '=~', which is currently not supported."
+    )
+  }
+)
+# test_that(
+#   "Inequality in 'extra'",
+#   {
+#     r2.change(
+#       BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
+#       keys = keys, extra = c("grit_c_1 ~~ ineq * grit_p_2", "ineq < .5")
+#     )
+#   }
+# )
+test_that(
+  "Items from different keys in extra",
+  {
+    expect_warning(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
+        keys = keys, extra = "grit_c_1 ~~ grit_p_1"
+      ),
+      "Items from different keys were included in the same equation in 'extra'."
     )
   }
 )
