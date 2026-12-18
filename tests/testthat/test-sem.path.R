@@ -234,7 +234,10 @@ test_that(
   "Non-list single CFA as cfa_fit input",
   {
     path <- "grit_p ~ grit_c_1 + hope_p_1\nhope_p_1 ~ hope_a_1"
-    sem_fit <- sem.path(path, BFIGritHope, cfa_fit[[2]], fit_save = FALSE)
+    expect_warning(
+      sem_fit <- sem.path(path, BFIGritHope, cfa_fit[[2]], fit_save = FALSE),
+      "names of 'cfa_fit' does not match its factor name."
+    )
     expect_equal(length(sem_fit), 5)
     expect_true(inherits(sem_fit$fit, "lavaan"))
     expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
