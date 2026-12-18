@@ -224,6 +224,20 @@ test_that(
   }
 )
 test_that(
+  "Same diffent for keys_b, keys_g",
+  {
+    keys_b2 <- keys_b
+    names(keys_b2)[1] <- "Hello"
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+        keys = keys, keys_g = keys_g, keys_b = keys_b2, fit_save = FALSE
+      ),
+      "Names of 'keys_g' do not match names of 'keys_b'."
+    )
+  }
+)
+test_that(
   "Invalid 'boot_ci' values",
   {
     expect_error(
@@ -437,6 +451,18 @@ test_that(
         keys = keys, item_rel = c(bfi_c2_2 = 1.01, bfi_c2_2 = 0)
       ),
       "elements of 'item_rel' must be greater than 0 and no more than 1"
+    )
+  }
+)
+test_that(
+  "Unnamed item_rel",
+  {
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_2", "bfi_c2_2"),
+        keys = keys, item_rel = c(.7, .8)
+      ),
+      "all 'item_rel' elements must be named."
     )
   }
 )
