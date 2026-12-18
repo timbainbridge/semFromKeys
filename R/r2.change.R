@@ -736,7 +736,9 @@ r2.change <- function(
     )
   } else {
     mod_extra_c <- NULL
+    mod_ineq_c <- NULL
     mod_extra_b <- NULL
+    mod_ineq_b <- NULL
     mod_extra_gen <- NULL
   }
   mods_c <- paste(
