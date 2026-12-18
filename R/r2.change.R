@@ -15,7 +15,6 @@
 #' `boot:::norm.inter` copied from `boot`.
 #'
 #' @inheritParams sem.check
-#' @inheritParams sem.cor item_rel
 #' @param X A string of the name of the the variable being tested.
 #' @param Y A string of the name of the outcome variable.
 #' @param Z
@@ -49,12 +48,14 @@
 #' A string or vector of strings of lavaan code to be appended to the model.
 #' The argument can be used to set constraints, fix parameters to specific
 #' values, or allow correlations between item residuals.
-#' @param items
-#' A vector of single-item indicators.
-#' Only required to specify item reliabilities of length greater than 1
-#' (see `item_rel`).
-#' Otherwise, items can be specified in X, Y, or Z.
-#' Irrelevant if `item_rel = NULL` or if the length of `item_rel` is 1.
+#' @param item_rel
+#' Either a single number or a named vector of reliabilities and items.
+#' The default (`NULL`) allows all item reliabilities to to be freely estimated
+#' (which assumes perfect reliability).
+#' `item_rel` values must be between 0 and 1.
+#' If longer than length 1, `item_rel` names must correspond to item names
+#' included in `X`, `Y`, or `Z`.
+#' Irrelevant if no single-item indicators are included in the model.
 #' @param boot_ci
 #' Numeric or `NULL`.
 #' If numeric, the confidence interval proportion for bootstrap CIs; must be
@@ -104,13 +105,13 @@
 #' The function supports single-item indicators, which can be included in X, Y,
 #' or Z.
 #' These are treated as single-item latent variables in the structural models.
-#' Currently, lavaan's default treatment of such latent variables is used; that
-#' is, their variance is set at 0 and the loading estimated freely.
-#' Because their variance is set to 0, correlated residuals with them cannot be
-#' included in 'extra' (and no other types of relationships with single-item
-#' indicators are supported).
 #' The latent variable of single-item indicator are labelled as item_l where
 #' item indicates the item name.
+#' Single items' reliabilities can be set with the `item_rel` argument.
+#' If it is a single value all items are assumed to have that reliability.
+#' To set different reliabilities for different items, `item_rel` must be a
+#' named vector where names are the item names and values are the reliability
+#' values (see examples).
 #'
 #' @section Bootstrap Confidence Intervals:
 #'
@@ -151,11 +152,13 @@
 #' incremental validity over the other. However, unique item variance means that
 #' they will not correlate at 1 and any uncertainty in the measurement due to
 #' unique items variance (and indicated by reliability) is obscured from the
-#' model. Thus, the standard errors of scales' covariance is incorrectly too
-#' narrow and the likelihood of false positives increases.
+#' model as only a single variable is included as input.
+#' Thus, the standard errors of scales' covariance is incorrectly too narrow and
+#' the likelihood of false positives increases.
 #' The chance of a false positive increases with sample size and lower
-#' reliabilities (down to .5), such that with alpha = .7 and a modest N = 300,
-#' the Type I error rate is already over 70% (Westfall & Yarkoni, 2016).
+#' reliabilities (down to .5), such that with reliability of .7 and a modest
+#' N = 300, the Type I error rate is already over 70% (Westfall & Yarkoni,
+#' 2016).
 #'
 #' To solve this issue, latent variables must be used (Westfall & Yarkoni,
 #' 2016). Latent variable models have two advantages over aggregate scores in
@@ -175,11 +178,12 @@
 #' Such a method cannot be used naively with latent variables because excluding
 #' X from the reduced model can change the structural model such that the
 #' r-squared values cannot be compared.
-#' This problem is drastically reduced by using the SAM method but may not be
-#' eliminated.
+#' This problem is drastically reduced by using the SAM method (or other methods
+#' to limit interpretational confounding) but may not be eliminated.
 #'
-#' Hayes (2021) discussed the different approaches to the issue.
-#' One appropriate method leaves the X variable in the reduced model but allows
+#' Hayes (2021) discussed the different approaches to the issue and describes
+#' why some are appropriate and others are not.
+#' One valid method leaves the X variable in the reduced model but allows
 #' it to correlate with Y's residual.
 #' Another method calculates r-squared for the reduced model using correlations
 #' from the full model.
@@ -228,15 +232,17 @@
 #' keys_g <- list(hope = c(keys$hope_p, paste0("hope_a_", 1:4)))
 #' keys_b <- list(hope = "hope_p")
 #' dr2 <- r2.change(
-#'   BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+#'   BFIGritHope, X = "grit_c", Y = "grit_p",
+#'   Z = ("hope", "bfi_c2_2", "bfi_c3_1),
+#'   # Specify reliabilities of single-item indicators
+#'   item_rel = c(bfi_c2_2 = .65, bfi_c3_1 = .7),
 #'   keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = FALSE
 #' )
 #' dr2$dr2
 
 r2.change <- function(
     data, X, Y, Z, keys, keys_g = NULL, keys_b = NULL, extra = NULL,
-    item_rel = NULL, items = NULL,
-    boot = NULL, conf_level = .95, seed = NULL,
+    item_rel = NULL, boot = NULL, conf_level = .95, seed = NULL,
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
     std.lv = TRUE, miss = "default", est = "default", ordered = NULL,
     name = "dr2", check = FALSE, save_out = FALSE, boot_ci = NULL
@@ -257,9 +263,13 @@ r2.change <- function(
   }
   if (sum(!Z %in% c(names(keys), names(keys_g), names(data))) > 0) {
     stop(
-      paste(
-        "At least one 'Z' variable is not included in 'keys', 'keys_g', or",
-        "'data'."
+      paste0(
+        "The following elements of 'Z' are not included in 'keys', 'keys_g', ",
+        "or 'data'.\n    ",
+        paste(
+          Z[!Z %in% c(names(keys), names(keys_g), names(data))],
+          collapse = "\n   "
+        )
       )
     )
   }
@@ -288,27 +298,35 @@ r2.change <- function(
       )
     )
   }
-  if (!is.numeric(conf_level) | conf_level <= 0 | conf_level >= 1) {
-    stop("'conf_level' must be numeric between 0 and 1.")
-  }
-  if (length(item_rel) > 1) {
-    if (length(item_rel) != length(items)) {
+  if (!is.null(keys_g)) {
+    if (sum(names(keys_g) != names(keys_b)) > 0) {
       stop(
         paste(
-          "When 'item_rel' is greater than length 1, 'items' must be specified",
-          "and the same length as 'item_rel'."
+          "Names of 'keys_g' do not match names of 'keys_b'.",
+          "Check keys are correctly specified and that they have not been",
+          "mixed up with 'keys'."
         )
       )
     }
   }
-  if (length(item_rel) <= 1 & !is.null(items)) {
-    warning(
-      paste(
-        "'items' is only used to match 'item_rel' with items when 'item_rel'",
-        "is greater than length 1.",
-        "\n  Therefore, 'items' was ignored."
+  if (!is.numeric(conf_level) | conf_level <= 0 | conf_level >= 1) {
+    stop("'conf_level' must be numeric between 0 and 1.")
+  }
+  if (length(item_rel) == 1) {
+    if (item_rel > 1 | item_rel < 0) stop("'item_rel' must be between 0 and 1.")
+  }
+  if (length(item_rel) > 1) {
+    if (length(item_rel) != length(names(item_rel))) {
+      stop(
+        paste(
+          "When 'item_rel' is greater than length 1, all 'item_rel' elements",
+          "must be named."
+        )
       )
-    )
+    }
+    if (any(item_rel > 1 | item_rel < 0)) {
+      stop("All elements of 'item_rel' must be between 0 and 1.")
+    }
   }
   if (!is.null(boot)) {
     if (is.null(boot_ci)) {
@@ -331,15 +349,15 @@ r2.change <- function(
         paste(
           "The number of bootstraps is extremely small. The function will not",
           "work with boot < 20 to insure bootstrap CIs are not too unreliable.",
-          "\nHowever, consider setting boot = 200, 500, or 1000 to get",
+          "\n  However, consider setting boot = 200, 500, or 1000 to get",
           "reliable results."
         )
       )
     }
   }
   # To keep items (below) separate from user specified items (items_sp)
-  if (!is.null(items)) {
-    items_sp <- items
+  if (length(item_rel) > 1) {
+    items_sp <- names(item_rel)
   } else {
     items_sp <- NULL
   }
@@ -349,32 +367,6 @@ r2.change <- function(
   keys_c <- keys[names(keys) %in% c(X, Y, Z) &
                    !names(keys) %in% c(names(keys_g), names(keys_b))]
   items <- c(X, Y, Z)[c(X, Y, Z) %in% names(data)]
-  if (length(item_rel) > 1) {
-    if (any(!items %in% items_sp)) {
-      item_ns <- items[!items %in% items_sp]
-      stop(
-        paste0(
-          "'", item_ns[1], "' was included in X, Y, or Z, but was not ",
-          "specified in 'items'.",
-          "\n  Ensure that all measurement models were included and all items ",
-          "were included in 'items' correctly."
-        )
-      )
-    }
-  }
-  if (!is.null(items_sp)) {
-    if (length(items) != length(items_sp)) {
-      warning(
-        paste(
-          "More items are listed in 'items' than are included in X, Y, or Z.",
-          "\nIf this is not expected check that all items are in X, Y, and Z",
-          "as appropriate."
-        )
-      )
-      items_in <- which(items %in% items_sp)
-      item_rel <- item_rel[items_in]
-    }
-  }
   items_o <- items[items %in% ordered]
   if (length(items_o) > 0) {
     if (items_o %in% c(X, Z)) {
@@ -387,6 +379,34 @@ r2.change <- function(
     }
     items <- items[!items %in% items_o]
   }
+  if (length(item_rel) > 1) {
+    if (any(!items %in% items_sp)) {
+      item_ns <- items[!items %in% items_sp]
+      warning(
+        paste0(
+          "The following items were included in X, Y, or Z, but were not ",
+          "included in 'item_rel'.",
+          "\n  Their parameters were freely estimated (reliabilities ",
+          "assumed to be 1).",
+          "\n     ", paste(items_ns, collapse = "\n   ")
+        )
+      )
+    }
+    if (any(!items_sp %in% items)) {
+      items_ni <- items_sp[!items_sp %in% items]
+      warning(
+        paste0(
+          "The following items were included in 'item_rel' but were not ",
+          "included in X, Y, or Z.",
+          "\n  If this was not expected, check that all items intended to be ",
+          "in X, Y, and Z were included and that 'item_rel' names are correct.",
+          "\n    ", paste(items_ni, collapse = "\n   ")
+        )
+      )
+    }
+    item_rel <- item_rel[items[items %in% items_sp]]
+  }
+
   keys_s <- c(unlist(keys_g), unlist(keys_c), items, items_o)
   if (X %in% items) {
     X <- paste0(X, "_l")
@@ -427,70 +447,110 @@ r2.change <- function(
       }
     )
     if (sum(unlist(extra_vars) %in% items) > 0) {
-      ex_i <- unlist(extra_vars)[unlist(extra_vars) %in% items]
-      extra_vars <- lapply(
-        extra_vars, function(x) if (sum(x %in% ex_i)) NULL else x
+      ex_i0 <- unlist(extra_vars)[unlist(extra_vars) %in% items]
+      ex_i <- c(
+        # Items with unspecified reliability or items with reliability of 1
+        # cannot be included in extra.
+        ex_i0[(!ex_i0 %in% items_sp)], ex_i0[names(item_rel)[item_rel == 1]]
       )
-      extra <- sapply(
-        extra,
-        function(x) if (grep(paste0(ex_i, collapse = "|"), x)) NULL else x
-      )
-      if (length(ex_i) == 1) {
+      if (length(ex_i) >= 1) {
+        extra_vars <- lapply(
+          extra_vars,
+          function(x) {
+            if (sum(x %in% ex_i) >= 1) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
+        extra <- sapply(
+          extra,
+          function(x) {
+            if (grepl(paste0(ex_i, collapse = "|"), x)) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
         warning(
           paste0(
-            "Single item variables cannot be correlated with any other ",
-            "variables, yet '", ex_i, "' is included in 'extra'. ",
-            "The offending element of 'extra' has been excluded."
+            "Single-item variables with unspecified reliability or ",
+            "reliability of 1 cannot be correlated with any other ",
+            "variables in 'extra'. ",
+            "\n  The following items fail this condition, so any 'extra' code ",
+            "including them has been excluded from the models.",
+            "\n    ", paste(ex_i, collapse = "\n    ")
           )
         )
-      } else {
+      }
+      ex_2i <- sapply(
+        extra_vars,
+        function(x) ifelse(sum(items %in% x) >= 2, TRUE, FALSE)
+      )
+      if (sum(ex_2i) >= 1) {
         warning(
-          paste(
-            "Single item variables cannot be correlated with any other ",
-            "variables, yet multiple such items are included in 'extra'. ",
-            "The offending elements of 'extra' have been excluded."
+          paste0(
+            "Multiple single-item indicators cannot be included in the same ",
+            "equation in 'extra'. ",
+            "\n  The following items fail this condition and have been ",
+            "excluded from the models.",
+            "\n    ", paste(extra[!ex_2i], collapse = "\n   ")
           )
         )
+        extra_vars <- extra_vars[ex_2i]
+        extra <- extra[ex_2i]
       }
     }
     extra_vars1 <- unique(unlist(extra_vars))
-    extra_vars2 <- extra_vars1[!extra_vars1 %in% unlist(keys_s)]
+    extra_vars2 <- extra_vars1[!extra_vars1 %in%
+                                 c(unlist(keys_s), names(keys_g), names(keys))]
     if (length(extra_vars2) > 0) {
-      if (length(extra_vars2) > 1) {
-        warning(
-          paste0(
-            "The following items were found in 'extra' but do not match ",
-            "either a variable name in 'keys' or standard lavaan code. ",
-            "Code with the variables has not been included in the models.",
-            "\n\n    ", paste(extra_vars2, collapse = ", ")
-          )
+      warning(
+        paste0(
+          "The following items were found in 'extra' but do not match ",
+          "either a variable name in a keys list, an X, Y, or Z variable, ",
+          "or standard lavaan code.",
+          "\n  Code with the variables has not been included in the models.",
+          "\n    ", paste(extra_vars2, collapse = "\n    ")
         )
-      } else {
-        warning(
-          paste0(
-            "'", extra_vars2, "' was found in 'extra' but does not match ",
-            "either a variable name in 'keys', 'keys_g', or standard lavaan ",
-            "code. Code with the variable has not been included in the models."
-          )
-        )
-      }
+      )
       extra_vars <- lapply(
-        extra_vars, function(x) if (sum(x %in% extra_vars2)) NULL else x
+        extra_vars,
+        function(x) {
+          if (sum(x %in% extra_vars2)) {
+            NULL
+          } else {
+            x
+          }
+        }
       )
       extra <- sapply(
         extra,
         function(x) {
-          if (grep(paste0(extra_vars2, collapse = "|"), x)) NULL else x
+          if (grep(paste0(extra_vars2, collapse = "|"), x)) {
+            NULL
+          } else {
+            x
+          }
         }
       )
     }
+    if (extra_vars1[extra_vars1 %in% ])
     mod_extra_c <- unlist(
       sapply(
         keys_c,
         function(k) {
           tmp <- mapply(
             xv = extra_vars, x = extra,
-            FUN = function(xv, x) if (sum(!xv %in% k) == 0) x else ""
+            FUN = function(xv, x) {
+              if (sum(!xv %in% k) == 0) {
+                x
+              } else {
+                ""
+              }
+            }
           )
           tmp[tmp != ""]
         }
@@ -504,7 +564,13 @@ r2.change <- function(
         function(k) {
           tmp <- mapply(
             xv = extra_vars, x = extra,
-            FUN = function(xv, x) if (sum(!xv %in% k) == 0) x else ""
+            FUN = function(xv, x) {
+              if (sum(!xv %in% k) == 0) {
+                x
+              } else {
+                ""
+              }
+            }
           )
           tmp[tmp != ""]
         }
@@ -581,22 +647,35 @@ r2.change <- function(
       i = items, is = seq_along(items),
       FUN = function(i, is) {
         i_l <- paste0(i, "_l")
-        if (length(item_rel) == length(items) & length(item_rel) > 1) {
-          uv <- 1 - item_rel[is]
-          cv <- item_rel[is]
-        } else {
+        if (length(item_rel) == 1) {
           uv <- 1 - item_rel
           cv <- item_rel
+          paste(
+            c(
+              paste0(i_l, " =~ 1 * ", i),
+              paste0(i_l, " ~~ cv", is, " * ", i_l),
+              paste0(i, " ~~ uv", is, " * ", i),
+              paste0("uv", is, " == cv", is, " * ", uv / cv)
+            ),
+            collapse = "\n"
+          )
+        } else {
+          if (i %in% names(item_rel)) {
+            uv <- 1 - item_rel[i]
+            cv <- item_rel[i]
+            paste(
+              c(
+                paste0(i_l, " =~ 1 * ", i),
+                paste0(i_l, " ~~ cv", is, " * ", i_l),
+                paste0(i, " ~~ uv", is, " * ", i),
+                paste0("uv", is, " == cv", is, " * ", uv / cv)
+              ),
+              collapse = "\n"
+            )
+          } else {
+            paste(i_l, "=~", i)
+          }
         }
-        paste(
-          c(
-            paste0(i_l, " =~ 1 * ", i),
-            paste0(i_l, " ~~ cv", is, " * ", i_l),
-            paste0(i, " ~~ uv", is, " * ", i),
-            paste0("uv", is, " == cv", is, " * ", uv / cv)
-          ),
-          collapse = "\n"
-        )
       }
     )
   }
