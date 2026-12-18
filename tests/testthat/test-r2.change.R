@@ -320,19 +320,6 @@ test_that(
 #   }
 # )
 test_that(
-  "Extra includes single item variables",
-  {
-    expect_warning(
-      r2.change(
-        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
-        extra = "grit_c_1 ~~ bfi_c2_2",
-        keys = keys, fit_save = TRUE
-      ),
-      "Single item variables cannot be correlated with any other variables"
-    )
-  }
-)
-test_that(
   "conf_level out of bounds",
   {
     expect_error(
@@ -353,48 +340,6 @@ test_that(
     )
   }
 )
-# test_that(
-#   "'item_rel' and 'items' different lengths",
-#   {
-#     expect_error(
-#       r2.change(
-#         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-#         keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
-#         item_rel = (1:3) * .33
-#       ),
-#       "When 'item_rel' is greater than length 1"
-#     )
-#     expect_error(
-#       r2.change(
-#         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-#         keys = keys, fit_save = FALSE, item_rel = (1:3) * .33
-#       ),
-#       "When 'item_rel' is greater than length 1"
-#     )
-#     expect_error(
-#       r2.change(
-#         BFIGritHope, X = "grit_c", Y = "grit_p",
-#         Z = c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"),
-#         keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
-#         item_rel = c(.6, .7)
-#       ),
-#       "'bfi_c2_3' was included in X, Y, or Z, but was not specified in 'items'"
-#     )
-#   }
-# )
-# test_that(
-#   "'items' needlessly specified",
-#   {
-#     expect_warning(
-#       r2.change(
-#         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-#         keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
-#         item_rel = .7
-#       ),
-#       "'items' is only used to match 'item_rel' with items when 'item_rel'"
-#     )
-#   }
-# )
 test_that(
   "More items in 'item_rel' than necessary",
   {
@@ -410,26 +355,39 @@ test_that(
   }
 )
 test_that(
-  "Correlated items in 'extra'",
+  "Extra includes single item variables with unspecified reliability",
   {
     expect_warning(
       r2.change(
-        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-        keys = keys, fit_save = FALSE, extra = "bfi_c2_1 ~~ bfi_c2_2"
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
+        extra = "grit_c_1 ~~ bfi_c2_2", keys = keys
       ),
       "Single-item variables with unspecified reliability.*cannot be correlated"
     )
   }
 )
 test_that(
-  "Latent variable in 'extra'",
+  "Correlated single-item residuals in 'extra'",
   {
     expect_warning(
       r2.change(
         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-        keys = keys, fit_save = FALSE, extra = "grit_c ~~ l1 * grit_p_2\l1 > .5"
+        keys = keys, fit_save = FALSE, extra = "bfi_c2_1 ~~ bfi_c2_2",
+        item_rel = .7
       ),
-      "Some warning should go here"
+      "Multiple single-item indicators cannot be included in the same equation"
+    )
+  }
+)
+test_that(
+  "Latent variable in 'extra'",
+  {
+    expect_error(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+        keys = keys, fit_save = FALSE, extra = "grit_c ~~ grit_p_2"
+      ),
+      "Including latent variables in 'extra' is rarely useful in 'r2.change"
     )
   }
 )
