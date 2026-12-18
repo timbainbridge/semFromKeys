@@ -14,6 +14,8 @@
 * Code in 'extra' in `cfa.from.keys()` no longer occasionally causes the function to fail with an obtuse error.
 * Code in 'extra' longer than 1 line is now correctly added to model code in `r2.change()`.
 * Code in 'extra' in `r2.change` including variables that are not in the model is now excluded with a warning instead of causing an error.
+* Constraints now work when included in `extra` in `r2.change()`.
+* Many warnings have been added various potential uses of `extra` in `r2.change()`.
 * Correlated residuals are now excluded from structural output for `r2.change()`.
 * Legacy saved parameter estimate objects are now found by both `check.cache()` and `sem.check()`, instead of just `check.cache()`, avoiding an error.
 * `cache.setup()` and `cache.clean()` are now included in the same help file.
