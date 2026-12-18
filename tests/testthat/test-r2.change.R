@@ -478,15 +478,19 @@ test_that(
     )
   }
 )
-# test_that(
-#   "Inequality in 'extra'",
-#   {
-#     r2.change(
-#       BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2",
-#       keys = keys, extra = c("grit_c_1 ~~ ineq * grit_p_2", "ineq < .5")
-#     )
-#   }
-# )
+test_that(
+  "Constraints in 'extra'",
+  {
+    dr2 <- r2.change(
+      BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2", keys = keys,
+      extra = c(
+        "grit_p_1 ~~ ineq * grit_p_2", "ineq < .5",
+        "grit_c_1 ~~ eq * grit_c_2", "eq == .15"
+      )
+    )
+    expect_all_true(c("ineq", "eq") %in% dr2$par_std$full$label)
+  }
+)
 test_that(
   "Items from different keys in extra",
   {
@@ -496,6 +500,21 @@ test_that(
         keys = keys, extra = "grit_c_1 ~~ grit_p_1"
       ),
       "Items from different keys were included in the same equation in 'extra'."
+    )
+  }
+)
+test_that(
+  "Unmatched constraints in 'extra'",
+  {
+    expect_warning(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = "bfi_c2_2", keys = keys,
+        extra = c(
+          "grit_p_1 ~~ ineq * grit_p_2", "ine < .5",
+          "grit_c_1 ~~ eq * grit_c_2", "equ == .15"
+        )
+      ),
+      "an inequality.*was not included in the final model"
     )
   }
 )
