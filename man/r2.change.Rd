@@ -14,7 +14,6 @@ r2.change(
   keys_b = NULL,
   extra = NULL,
   item_rel = NULL,
-  items = NULL,
   boot = NULL,
   conf_level = 0.95,
   seed = NULL,
@@ -62,18 +61,13 @@ Leave \code{keys_b = NULL} when no bi-factor models are required.}
 The argument can be used to set constraints, fix parameters to specific
 values, or allow correlations between item residuals.}
 
-\item{item_rel}{Either a single number to set all item reliabilities or a vector of
-length equal to the length of \code{items}.
-The default (\code{NULL}) allows the value to be free (which assumes perfect
-reliability).
+\item{item_rel}{Either a single number or a named vector of reliabilities and items.
+The default (\code{NULL}) allows all item reliabilities to to be freely estimated
+(which assumes perfect reliability).
 \code{item_rel} values must be between 0 and 1.
-Irrelevant if \code{items = NULL}.}
-
-\item{items}{A vector of single-item indicators.
-Only required to specify item reliabilities of length greater than 1
-(see \code{item_rel}).
-Otherwise, items can be specified in X, Y, or Z.
-Irrelevant if \code{item_rel = NULL} or if the length of \code{item_rel} is 1.}
+If longer than length 1, \code{item_rel} names must correspond to item names
+included in \code{X}, \code{Y}, or \code{Z}.
+Irrelevant if no single-item indicators are included in the model.}
 
 \item{boot}{Numeric or \code{NULL}.
 If \code{NULL}, then bootstrap confidence intervals are not calculated.
@@ -204,7 +198,7 @@ For further details, see the "Bootstrap Confidence Intervals" and
 "Interpretational Confounding" sections.
 
 Ordinal variables are supported with the \code{ordered} argument, which works
-identically to the \code{ordered} argument in \code{\link[lavaan:sem]{lavaan::sem()}}.
+identically to the \code{ordered} argument in \code{\link[lavaan:sam]{lavaan::sam()}}.
 Ordinal variables will trigger the "global" SAM method to be used instead of
 the "local" SAM method since it supports ordinal estimators in the structural
 model.
@@ -216,13 +210,35 @@ variables.
 The function supports single-item indicators, which can be included in X, Y,
 or Z.
 These are treated as single-item latent variables in the structural models.
-Currently, lavaan's default treatment of such latent variables is used; that
-is, their variance is set at 0 and the loading estimated freely.
-Because their variance is set to 0, correlated residuals with them cannot be
-included in 'extra' (and no other types of relationships with single-item
-indicators are supported).
 The latent variable of single-item indicator are labelled as item_l where
 item indicates the item name.
+Single items' reliabilities can be set with the \code{item_rel} argument.
+If it is a single value all items are assumed to have that reliability.
+To set different reliabilities for different items, \code{item_rel} must be a
+named vector where names are the item names and values are the reliability
+values (see examples).
+
+\code{extra} can be used to add "extra" \code{lavaan} code to the model.
+Typically, this would be used to add correlated residuals between items
+of the same latent variable.
+There are a few things to note with how code functions in \code{\link[lavaan:sam]{lavaan::sam()}}
+when straying beyond the standard case.
+First, \code{\link[lavaan:sam]{lavaan::sam()}} does not freely estimate correlations between an
+item residual and another factor.
+If these are freed in code, they remain fixed at 0.
+They can fixed to another value in \code{extra} if that is desireable for some
+reason.
+Second, allowing correlated residuals between two items on different factors
+merges the measurement models.
+In general, this should not be done unless the items come from conceptually
+related scales where the correlation is expected (e.g., facets of a broader
+scale) because doing so undermines the treatment of interpretational
+confounding.
+Moreover, the main reason to do so would be to improve model fit but that is
+not an issue for the model nor its purpose--the \code{r2.change()} function aims
+to determine incremental validity, not to find a good fit of the data, and
+the SAM method resolves measurement issues with poor fit at the structural
+level.
 }
 \section{Bootstrap Confidence Intervals}{
 
@@ -266,11 +282,13 @@ separate scales that measure the same construct. Neither scale should have
 incremental validity over the other. However, unique item variance means that
 they will not correlate at 1 and any uncertainty in the measurement due to
 unique items variance (and indicated by reliability) is obscured from the
-model. Thus, the standard errors of scales' covariance is incorrectly too
-narrow and the likelihood of false positives increases.
+model as only a single variable is included as input.
+Thus, the standard errors of scales' covariance is incorrectly too narrow and
+the likelihood of false positives increases.
 The chance of a false positive increases with sample size and lower
-reliabilities (down to .5), such that with alpha = .7 and a modest N = 300,
-the Type I error rate is already over 70\% (Westfall & Yarkoni, 2016).
+reliabilities (down to .5), such that with reliability of .7 and a modest
+N = 300, the Type I error rate is already over 70\% (Westfall & Yarkoni,
+2016).
 
 To solve this issue, latent variables must be used (Westfall & Yarkoni,
 2016). Latent variable models have two advantages over aggregate scores in
@@ -290,11 +308,12 @@ validity of X predicting Y beyond Z.
 Such a method cannot be used naively with latent variables because excluding
 X from the reduced model can change the structural model such that the
 r-squared values cannot be compared.
-This problem is drastically reduced by using the SAM method but may not be
-eliminated.
+This problem is drastically reduced by using the SAM method (or other methods
+to limit interpretational confounding) but may not be eliminated.
 
-Hayes (2021) discussed the different approaches to the issue.
-One appropriate method leaves the X variable in the reduced model but allows
+Hayes (2021) discussed the different approaches to the issue and describes
+why some are appropriate and others are not.
+One valid method leaves the X variable in the reduced model but allows
 it to correlate with Y's residual.
 Another method calculates r-squared for the reduced model using correlations
 from the full model.
@@ -380,7 +399,10 @@ keys <- list(
 keys_g <- list(hope = c(keys$hope_p, paste0("hope_a_", 1:4)))
 keys_b <- list(hope = "hope_p")
 dr2 <- r2.change(
-  BFIGritHope, X = "grit_c", Y = "grit_p", Z = "hope",
+  BFIGritHope, X = "grit_c", Y = "grit_p",
+  Z = ("hope", "bfi_c2_2", "bfi_c3_1"),
+  # Specify reliabilities of single-item indicators
+  item_rel = c(bfi_c2_2 = .65, bfi_c3_1 = .7),
   keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = FALSE
 )
 dr2$dr2

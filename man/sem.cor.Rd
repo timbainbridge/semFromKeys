@@ -42,6 +42,7 @@ length equal to the length of \code{items}.
 The default (\code{NULL}) allows the value to be free (which assumes perfect
 reliability).
 \code{item_rel} values must be between 0 and 1.
+If longer than length 1, reliabilities must be in the order of \code{items}.
 Irrelevant if \code{items = NULL}.}
 
 \item{nagy}{Logical. Indicates whether to use Nagy and colleagues' (2017) extension
