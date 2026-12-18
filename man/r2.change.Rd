@@ -400,7 +400,7 @@ keys_g <- list(hope = c(keys$hope_p, paste0("hope_a_", 1:4)))
 keys_b <- list(hope = "hope_p")
 dr2 <- r2.change(
   BFIGritHope, X = "grit_c", Y = "grit_p",
-  Z = ("hope", "bfi_c2_2", "bfi_c3_1"),
+  Z = c("hope", "bfi_c2_2", "bfi_c3_1"),
   # Specify reliabilities of single-item indicators
   item_rel = c(bfi_c2_2 = .65, bfi_c3_1 = .7),
   keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = FALSE
