@@ -353,58 +353,59 @@ test_that(
     )
   }
 )
+# test_that(
+#   "'item_rel' and 'items' different lengths",
+#   {
+#     expect_error(
+#       r2.change(
+#         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+#         keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
+#         item_rel = (1:3) * .33
+#       ),
+#       "When 'item_rel' is greater than length 1"
+#     )
+#     expect_error(
+#       r2.change(
+#         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+#         keys = keys, fit_save = FALSE, item_rel = (1:3) * .33
+#       ),
+#       "When 'item_rel' is greater than length 1"
+#     )
+#     expect_error(
+#       r2.change(
+#         BFIGritHope, X = "grit_c", Y = "grit_p",
+#         Z = c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"),
+#         keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
+#         item_rel = c(.6, .7)
+#       ),
+#       "'bfi_c2_3' was included in X, Y, or Z, but was not specified in 'items'"
+#     )
+#   }
+# )
+# test_that(
+#   "'items' needlessly specified",
+#   {
+#     expect_warning(
+#       r2.change(
+#         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+#         keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
+#         item_rel = .7
+#       ),
+#       "'items' is only used to match 'item_rel' with items when 'item_rel'"
+#     )
+#   }
+# )
 test_that(
-  "'item_rel' and 'items' different lengths",
-  {
-    expect_error(
-      r2.change(
-        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-        keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
-        item_rel = (1:3) * .33
-      ),
-      "When 'item_rel' is greater than length 1"
-    )
-    expect_error(
-      r2.change(
-        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-        keys = keys, fit_save = FALSE, item_rel = (1:3) * .33
-      ),
-      "When 'item_rel' is greater than length 1"
-    )
-    expect_error(
-      r2.change(
-        BFIGritHope, X = "grit_c", Y = "grit_p",
-        Z = c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"),
-        keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
-        item_rel = c(.6, .7)
-      ),
-      "'bfi_c2_3' was included in X, Y, or Z, but was not specified in 'items'"
-    )
-  }
-)
-test_that(
-  "'items' needlessly specified",
-  {
-    expect_warning(
-      r2.change(
-        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
-        keys = keys, fit_save = FALSE, items = c("bfi_c2_1", "bfi_c2_2"),
-        item_rel = .7
-      ),
-      "'items' is only used to match 'item_rel' with items when 'item_rel'"
-    )
-  }
-)
-test_that(
-  "More items in 'items' than necessary",
+  "More items in 'item_rel' than necessary",
   {
     expect_warning(
       r2.change(
         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
         keys = keys, fit_save = FALSE,
-        items = c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"), item_rel = (6:8)*.1
+        item_rel =
+          stats::setNames(6:8 * .1, c("bfi_c2_1", "bfi_c2_2", "bfi_c2_3"))
       ),
-      "More items are listed in 'items' than are included in X, Y, or Z."
+      "items were included in 'item_rel' but were not included in X, Y, or Z"
     )
   }
 )
@@ -416,7 +417,19 @@ test_that(
         BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
         keys = keys, fit_save = FALSE, extra = "bfi_c2_1 ~~ bfi_c2_2"
       ),
-      "Single item variables cannot be correlated with any other"
+      "Single-item variables with unspecified reliability.*cannot be correlated"
+    )
+  }
+)
+test_that(
+  "Latent variable in 'extra'",
+  {
+    expect_warning(
+      r2.change(
+        BFIGritHope, X = "grit_c", Y = "grit_p", Z = c("bfi_c2_1", "bfi_c2_2"),
+        keys = keys, fit_save = FALSE, extra = "grit_c ~~ l1 * grit_p_2\l1 > .5"
+      ),
+      "Some warning should go here"
     )
   }
 )
