@@ -671,7 +671,7 @@ r2.change <- function(
           tmp <- mapply(
             xt = ex_ineq_term, x = extra_ineq,
             FUN = function(xt, x) {
-              if (grepl(xt, m)) {
+              if (grepl(paste0("\\w", xt, "\\w"), m)) {
                 x
               } else {
                 ""
@@ -707,7 +707,7 @@ r2.change <- function(
           tmp <- mapply(
             xt = ex_ineq_term, x = extra_ineq,
             FUN = function(xt, x) {
-              if (grepl(xt, m)) {
+              if (grepl(paste0("\\w", xt, "\\w"), m)) {
                 x
               } else {
                 ""
@@ -723,10 +723,10 @@ r2.change <- function(
       warning(
         paste(
           "The following code in 'extra' was deemed to be an inequality and ",
-          "was not included in the final model, likely due to its partner ",
+          "was not included in the final model, likely due to its partner",
           "being excluded earlier.",
-          "\n  Check other warnings to find omitted code or examine this code ",
-          "carefully for errors.\n   ",
+          "\n  Check other warnings to find omitted code or examine the below",
+          "code carefully for errors.\n   ",
           paste(ineq_exclude, collapse = "\n   ")
         )
       )
@@ -739,24 +739,6 @@ r2.change <- function(
     mod_extra_b <- NULL
     mod_extra_gen <- NULL
   }
-
-  ext.r2 <- function(par, Y) {
-    ##### Adapted from sem.path #####
-    xr <- par[par$op == "~~" & par$lhs == par$rhs & par$lhs %in% Y, ]
-    r2 <- data.frame(
-      R2 = 1 - xr$est.std,
-      se = xr$se,
-      ci.lower = 1 - xr$ci.upper,
-      ci.upper = 1 - xr$ci.lower
-    )
-    b <- par[par$op == "~", -(1:2)]
-    names(b)[1] <- "Variable"
-    r <- par[par$op == "~~" & par$lhs != par$rhs &
-               (par$lhs %in% c(X, Y, Z) & (par$rhs %in% c(X, Y, Z))), ]
-    list(r2 = r2, b = b, r = r)
-    ##### Adapted from sem.path #####
-  }
-
   mods_c <- paste(
     c(
       mapply(
@@ -872,6 +854,24 @@ r2.change <- function(
     )
     return(base_f)
   }
+
+  ext.r2 <- function(par, Y) {
+    ##### Adapted from sem.path #####
+    xr <- par[par$op == "~~" & par$lhs == par$rhs & par$lhs %in% Y, ]
+    r2 <- data.frame(
+      R2 = 1 - xr$est.std,
+      se = xr$se,
+      ci.lower = 1 - xr$ci.upper,
+      ci.upper = 1 - xr$ci.lower
+    )
+    b <- par[par$op == "~", -(1:2)]
+    names(b)[1] <- "Variable"
+    r <- par[par$op == "~~" & par$lhs != par$rhs &
+               (par$lhs %in% c(X, Y, Z) & (par$rhs %in% c(X, Y, Z))), ]
+    list(r2 = r2, b = b, r = r)
+    ##### Adapted from sem.path #####
+  }
+
   full_out <- ext.r2(base_f$par_std$full, Y)
   cm <- lavaan::lavInspect(base_f$fit$full, what = "cor.all")
   yy <- cm[Y, Y, drop = FALSE]
