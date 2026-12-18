@@ -335,7 +335,9 @@ r2.change <- function(
     stop("'conf_level' must be numeric between 0 and 1.")
   }
   if (length(item_rel) == 1) {
-    if (item_rel > 1 | item_rel < 0) stop("'item_rel' must be between 0 and 1.")
+    if (item_rel > 1 | item_rel <= 0) {
+      stop("'item_rel' must be greater than 0 and no more than 1.")
+    }
   }
   if (length(item_rel) > 1) {
     if (length(item_rel) != length(names(item_rel))) {
@@ -346,8 +348,10 @@ r2.change <- function(
         )
       )
     }
-    if (any(item_rel > 1 | item_rel < 0)) {
-      stop("All elements of 'item_rel' must be between 0 and 1.")
+    if (any(item_rel > 1 | item_rel <= 0)) {
+      stop(
+        "All elements of 'item_rel' must be greater than 0 and no more than 1."
+      )
     }
   }
   if (!is.null(boot)) {
@@ -403,7 +407,7 @@ r2.change <- function(
   }
   if (length(item_rel) > 1) {
     if (any(!items %in% items_sp)) {
-      item_ns <- items[!items %in% items_sp]
+      items_ns <- items[!items %in% items_sp]
       warning(
         paste0(
           "The following items were included in X, Y, or Z, but were not ",
@@ -496,7 +500,7 @@ r2.change <- function(
             "\n  The option is available only so correlations with latent",
             "variables can be fixed, which is not the case for the following",
             "element(s) of 'extra':\n    ",
-            paste(extra[warn_factor], collapse = "\n   ")
+            paste(extra[error_factor], collapse = "\n   ")
           )
         )
       }
@@ -613,13 +617,15 @@ r2.change <- function(
       warn_difkey <- sapply(
         extra_vars,
         function(x) {
-          sapply(
-            c(keys_c, keys_g),
-            function(k) {
-              tmp <- x %in% k & !wf
-              # All in k or none in k = FALSE, else TRUE
-              ifelse(length(tmp) == sum(tmp) | sum(tmp) == 0, FALSE, TRUE)
-            }
+          any(
+            sapply(
+              c(keys_c, keys_g),
+              function(k) {
+                tmp <- x %in% k
+                # All in k or none in k = FALSE, else TRUE
+                ifelse(length(tmp) == sum(tmp) | sum(tmp) == 0, FALSE, TRUE)
+              }
+            )
           )
         }
       )
@@ -631,7 +637,7 @@ r2.change <- function(
             "\n  This merges measurement models and it is generally not",
             "advisable without good reason.",
             "\n  Consider removing the following offending elements of",
-            "'extra':\n    ", paste(extra[warn_difkey], collapse = "\n   ")
+            "'extra':\n   ", paste(extra[warn_difkey], collapse = "\n    ")
           )
         )
       }
