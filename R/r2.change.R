@@ -442,18 +442,26 @@ r2.change <- function(
   Z[Z %in% items] <- paste0(Z[Z %in% items], "_l")
   data1 <- data[unlist(keys_s)]
   if (sum(items %in% unlist(keys_c)) > 0) {
+    item_in_cfa <- items[items %in% unlist(keys_c)]
     stop(
       paste(
-        "At least one element of 'items' is in 'keys'.",
-        "Items must not be in any latent variable."
+        "The following variables have been identified as single-item",
+        "indicators that are also in a CFA measurement model.",
+        "Single-item indicators must not be an indicator of a latent variable.",
+        "\n    ",
+        paste(item_in_cfa, collapse = "\n    ")
       )
     )
   }
   if (sum(items %in% unlist(keys_g)) > 0) {
+    items_in_bif <- items[items %in% unlist(keys_g)]
     stop(
       paste(
-        "At least one element of 'items' is in 'keys_g'.",
-        "Items must not be in any latent variable."
+        "The following variables have been identified as single-item",
+        "indicators that are also in a bi-factor measurement model.",
+        "Single-item indicators must not be an indicator of a latent variable.",
+        "\n    ",
+        paste(item_in_bif, collapse = "\n    ")
       )
     )
   }
@@ -484,7 +492,7 @@ r2.change <- function(
     )
     ex_sel <- sapply(extra_vars, function(x) any(!is.na(x)))
     extra_vars <- extra_vars[ex_sel]
-    extra_ineq <- extra[!ex_sel]
+    extra_con <- extra[!ex_sel]
     extra <- extra[ex_sel]
     error_factor <- mapply(
       x = extra_vars, y = extra,
@@ -645,7 +653,7 @@ r2.change <- function(
         )
       }
     }
-    ex_ineq_term <- sapply(extra_ineq, function(y) gsub(" |(==|>|<).*", "", y))
+    ex_con_term <- sapply(extra_con, function(y) gsub(" |(==|>|<).*", "", y))
     mod_extra_c <- unlist(
       sapply(
         keys_c,
@@ -664,12 +672,12 @@ r2.change <- function(
         }
       )
     )
-    mod_ineq_c <- unlist(
+    mod_con_c <- unlist(
       sapply(
         mod_extra_c,
         function(m) {
           tmp <- mapply(
-            xt = ex_ineq_term, x = extra_ineq,
+            xt = ex_con_term, x = extra_con,
             FUN = function(xt, x) {
               if (grepl(paste0("\\w", xt, "\\w"), m)) {
                 x
@@ -700,12 +708,12 @@ r2.change <- function(
         }
       )
     )
-    mod_ineq_b <- unlist(
+    mod_con_b <- unlist(
       sapply(
         mod_extra_b,
         function(m) {
           tmp <- mapply(
-            xt = ex_ineq_term, x = extra_ineq,
+            xt = ex_con_term, x = extra_con,
             FUN = function(xt, x) {
               if (grepl(paste0("\\w", xt, "\\w"), m)) {
                 x
@@ -718,16 +726,18 @@ r2.change <- function(
         }
       )
     )
-    ineq_exclude <- extra_ineq[!extra_ineq %in% c(mod_ineq_c, mod_ineq_b)]
-    if (length(ineq_exclude) > 0) {
+    con_exclude <- extra_con[!extra_con %in% c(mod_con_c, mod_con_b)]
+    if (length(con_exclude) > 0) {
       warning(
         paste(
-          "The following code in 'extra' was deemed to be an inequality and ",
-          "was not included in the final model, likely due to its partner",
-          "being excluded earlier.",
+          "The following code in 'extra' appears be a constraint and was not",
+          "included in the final model because the term did not match another",
+          "term in 'extra'.",
+          "\n  This may have been due to a typo or its partner being excluded",
+          "earlier.",
           "\n  Check other warnings to find omitted code or examine the below",
           "code carefully for errors.\n   ",
-          paste(ineq_exclude, collapse = "\n   ")
+          paste(con_exclude, collapse = "\n   ")
         )
       )
     }
@@ -736,9 +746,9 @@ r2.change <- function(
     )
   } else {
     mod_extra_c <- NULL
-    mod_ineq_c <- NULL
+    mod_con_c <- NULL
     mod_extra_b <- NULL
-    mod_ineq_b <- NULL
+    mod_con_b <- NULL
     mod_extra_gen <- NULL
   }
   mods_c <- paste(
@@ -748,7 +758,7 @@ r2.change <- function(
         FUN = function(kc, kcn) paste(kcn, "=~", paste(kc, collapse = " + "))
       ),
       mod_extra_c,
-      mod_ineq_c
+      mod_con_c
     ),
     collapse = "\n"
   )
@@ -777,7 +787,7 @@ r2.change <- function(
         }
       ),
       mod_extra_b,
-      mod_ineq_b
+      mod_con_b
     ),
     collpse = ""
   )
