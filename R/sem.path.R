@@ -6,6 +6,7 @@
 #' these to create the model and estimate parameter values.
 #'
 #' @inheritParams sem.check
+#' @inheritParams r2.change item_rel
 #' @param path
 #' Regression or paths between latent variables or single-item indicators in
 #' lavaan code.
@@ -47,11 +48,11 @@
 #' because Rosseel and Loh (2022) "recommend local SAM over global SAM whenever
 #' possible." (p. 21 of the pre-print version).
 #'
-#' Like lavaan, `sem.path()` models assume independent variables in the structural
-#' model should be allowed to correlate by default but extends the treatment to
-#' single-item variables. As a corollary, if you do not want any combination of
-#' independent variables to correlate freely, you will have to specify that in
-#' 'extra' (see examples).
+#' Like lavaan, `sem.path()` models assume independent variables in the
+#' structural model should be allowed to correlate by default but extends the
+#' treatment to single-item variables.
+#' As a corollary, if you do not want any combination of independent variables
+#' to correlate freely, you will have to specify that in 'extra' (see examples).
 #'
 #' The model relies on [sem.check()] for the back-end of running the models.
 #' This enables saving inputs and outputs from model runs (with
@@ -141,7 +142,7 @@
 #' sem_fit$fit_measures  # Fit measures
 
 sem.path <- function(
-    path, data, cfa_fit = NULL, bif_fit = NULL, extra = NULL,
+    path, data, cfa_fit = NULL, bif_fit = NULL, extra = NULL, item_rel = NULL,
     fit_save = TRUE, fit_measures = "all", progress = TRUE,
     miss = "default", est = "default", conf_level = .95,
     name = "sam", check = FALSE, save_out = FALSE
@@ -303,8 +304,34 @@ sem.path <- function(
   }
   ##### Above adapted from esem.from.mods() #####
 
-  # Check which variables are outcomes and need free residual variance.
-  path_vars0 <- gsub("((\\+|~~|~).*?(\\*))", " ", path)
+  if (!is.numeric(conf_level) | conf_level <= 0 | conf_level >= 1) {
+    stop("'conf_level' must be numeric between 0 and 1.")
+  }
+  if (length(item_rel) == 1) {
+    if (item_rel > 1 | item_rel <= 0) {
+      stop("'item_rel' must be greater than 0 and no more than 1.")
+    }
+  }
+  if (length(item_rel) > 1) {
+    if (length(item_rel) != length(names(item_rel))) {
+      stop(
+        paste(
+          "When 'item_rel' is greater than length 1, all 'item_rel' elements",
+          "must be named."
+        )
+      )
+    }
+    if (any(item_rel > 1 | item_rel <= 0)) {
+      stop(
+        "All elements of 'item_rel' must be greater than 0 and no more than 1."
+      )
+    }
+  }
+  if (any(grepl("~~", path))) {
+    stop("Correlations ('~~') should be specified in 'extra' not in 'path'.")
+  }
+  path <- unlist(lapply(path, function(y) stringr::str_split(y, "\n")))
+  path_vars0 <- gsub("((\\+|~).*?(\\*))", " ", path)
   # Remove punctuation
   path_vars1 <- gsub("\\+|~|\n", " ", path_vars0)
   path_vars2 <- unique(unlist(stringr::str_split(path_vars1, " +")))
@@ -348,21 +375,43 @@ sem.path <- function(
     }
   }
   if (!is.null(extra)) {
-    # Removal all fixed values and parameter names
-    extra_vars0 <- gsub("((\\+|~~|~).*?(\\*))", " ", extra)
-    # Remove punctuation
-    extra_vars1 <- gsub("\\+|~|\n", " ", extra_vars0)
-    extra_vars2 <- unique(unlist(stringr::str_split(extra_vars1, " +")))
-    extra_vars <- extra_vars2[!extra_vars2 %in% c(x_vars, y_vars)]
+    extra <- unlist(lapply(extra, function(y) stringr::str_split(y, "\n")))
+    ex_fac <- grepl("=~", extra)
+    if (any(ex_fac)) {
+      stop(
+        paste0(
+          "The following 'extra' code included '=~', which is currently not ",
+          "supported. ",
+          "\n  Please include items that define factors in 'keys' or 'keys_g' ",
+          "instead.\n    ", paste(extra[ex_fac], collapse = "\n   ")
+        )
+      )
+    }
+    # Removal all fixed values and parameter names; remove punctuation
+    extra_vars <- lapply(
+      extra,
+      function(y) {
+        tmp0 <- ifelse(grepl("==|>|<", y), NA, y)
+        tmp <- stringr::str_split(
+          gsub("((\\+|~~|~).*?(\\*))", " ", tmp0), "\\+|~|\n| ",
+          simplify = TRUE
+        )
+        tmp[tmp != ""]
+      }
+    )
+    ex_sel <- sapply(extra_vars, function(x) any(!is.na(x)))
+    extra_vars <- extra_vars[ex_sel]
+    extra_con <- extra[!ex_sel]
+    extra <- extra[ex_sel]
     if (length(extra_vars) > 0) {
-      items_m <- extra_vars[!extra_vars %in% c(names(cfa_keys), bif_b_keys)]
-      items <- c(items_s, items_m)
-      if (length(items_m) > 0) {
-        item_miss_m <- items_m[!items_m %in% names(data)]
-        if (length(item_miss_m) > 0) {
+      items_x <- extra_vars[!extra_vars %in% c(names(cfa_keys), bif_b_keys)]
+      items <- c(items_s, items_x)
+      if (length(items_x) > 0) {
+        item_miss_x <- items_x[!items_x %in% names(data)]
+        if (length(item_miss_x) > 0) {
           stop(
             paste0(
-              "'", item_miss_m[1], "' is in 'extra' but does not match ",
+              "'", item_miss_x[1], "' is in 'extra' but does not match ",
               "either a latent variable name, nor a variable name in 'data'."
             )
           )
@@ -434,6 +483,286 @@ sem.path <- function(
       )
     }
   }
+  if (any(!items %in% names(data))) {
+    stop(
+      paste(
+        "The following items were detected in 'path' or 'extra' but they are",
+        "not included in 'data'.",
+        "\n  Please check that the item is spelled correctly and that the",
+        "correct data file was specified.\n    ",
+        paste(items[!items %in% names(data)], collapse = "\n    ")
+      )
+    )
+  }
+  keys_s <- list(c(unlist(cfa_keys), unlist(bif_keys), items))
+  names(keys_s) <- name
+  # To keep items (below) separate from user specified items in path or extra
+  if (length(item_rel) > 1) {
+    items_sp <- names(item_rel)
+  } else {
+    items_sp <- NULL
+  }
+  if (length(item_rel) > 1) {
+    if (any(!items %in% items_sp)) {
+      items_ns <- items[!items %in% items_sp]
+      warning(
+        paste0(
+          "The following items were included in 'path' or 'extra' but were not",
+          " included in 'item_rel'.",
+          "\n  Their parameters were freely estimated (reliabilities ",
+          "assumed to be 1).",
+          "\n     ", paste(items_ns, collapse = "\n   ")
+        )
+      )
+    }
+    if (any(!items_sp %in% items)) {
+      items_ni <- items_sp[!items_sp %in% items]
+      warning(
+        paste0(
+          "The following items were included in 'item_rel' but were not ",
+          "included in 'path' or 'extra'.",
+          "\n  If this was not expected, check that all items intended to be ",
+          "in 'path' or 'extra' were included and that 'item_rel' names are ",
+          "correct.\n    ", paste(items_ni, collapse = "\n   ")
+        )
+      )
+    }
+    item_rel <- item_rel[items[items %in% items_sp]]
+  }
+  if (!is.null(extra)) {
+    if (sum(unlist(extra_vars) %in% items) > 0) {
+      ex_i0 <- unlist(extra_vars)[unlist(extra_vars) %in% items]
+      # Items with unspecified reliability or items with reliability of 1
+      # cannot be included in extra.
+      if (is.null(item_rel)) {
+        ex_i <- ex_i0
+      } else if (length(item_rel) == 1) {
+        if (item_rel == 1) {
+          ex_i <- ex_i0
+        } else {
+          ex_i <- NULL
+        }
+      } else {
+        ex_i <- c(
+          ex_i0[(!ex_i0 %in% items_sp)], ex_i0[names(item_rel)[item_rel == 1]]
+        )
+      }
+      if (length(ex_i) >= 1) {
+        extra_vars <- lapply(
+          extra_vars,
+          function(x) {
+            if (sum(x %in% ex_i) >= 1) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
+        extra <- sapply(
+          extra,
+          function(x) {
+            if (grepl(paste0(ex_i, collapse = "|"), x)) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
+        warning(
+          paste0(
+            "Single-item variables with unspecified reliability or ",
+            "reliability of 1 cannot be related to any other ",
+            "variable in 'extra'. ",
+            "\n  The following items fail this condition, so any 'extra' ",
+            "code including them has been excluded from the models.",
+            "\n    ", paste(ex_i, collapse = "\n    ")
+          )
+        )
+      }
+    }
+    # 'extra' might have become NULL due to changes above
+    if (!is.null(extra)) {
+      ex_2i <- sapply(
+        extra_vars,
+        function(x) ifelse(sum(items %in% x) >= 2, TRUE, FALSE)
+      )
+      if (sum(ex_2i) >= 1) {
+        warning(
+          paste0(
+            "Multiple single-item indicators cannot be included in the same ",
+            "equation in 'extra'. ",
+            "\n  The following code includes an item that fails this ",
+            "condition and has been excluded from the models.",
+            "\n    ", paste(extra[ex_2i], collapse = "\n   ")
+          )
+        )
+        extra_vars <- extra_vars[!ex_2i]
+        extra <- extra[!ex_2i]
+      }
+    }
+    if (!is.null(extra)) {
+      extra_vars1 <- unique(unlist(extra_vars))
+      extra_vars2 <-
+        extra_vars1[!extra_vars1 %in%
+                    c(unlist(keys_s), names(keys_g), names(keys))]
+      if (length(extra_vars2) > 0) {
+        warning(
+          paste0(
+            "The following items were found in 'extra' but do not match ",
+            "either a variable name in 'data'.",
+            "\n  Code with the variables has not been included in the models.",
+            "\n    ", paste(extra_vars2, collapse = "\n    ")
+          )
+        )
+        extra_vars <- lapply(
+          extra_vars,
+          function(x) {
+            if (sum(x %in% extra_vars2)) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
+        extra <- sapply(
+          extra,
+          function(x) {
+            if (grep(paste0(extra_vars2, collapse = "|"), x)) {
+              NULL
+            } else {
+              x
+            }
+          }
+        )
+      }
+    }
+    if (!is.null(extra)) {
+      warn_difkey <- sapply(
+        extra_vars,
+        function(x) {
+          any(
+            sapply(
+              c(keys_c, keys_g),
+              function(k) {
+                tmp <- x %in% k
+                # All in k or none in k = FALSE, else TRUE
+                ifelse(length(tmp) == sum(tmp) | sum(tmp) == 0, FALSE, TRUE)
+              }
+            )
+          )
+        }
+      )
+      if (any(warn_difkey)) {
+        warning(
+          paste(
+            "Items from different keys were included in the same equation in",
+            "'extra'.",
+            "\n  This merges measurement models and it is generally not",
+            "advisable.",
+            "\n  Consider removing the following elements of 'extra':\n   ",
+            paste(extra[warn_difkey], collapse = "\n    ")
+          )
+        )
+      }
+    }
+    ex_con_term <- sapply(extra_con, function(y) gsub(" |(==|>|<).*", "", y))
+    mod_extra_c <- unlist(
+      sapply(
+        keys_c,
+        function(k) {
+          tmp <- mapply(
+            xv = extra_vars, x = extra,
+            FUN = function(xv, x) {
+              if (sum(!xv %in% k) == 0) {
+                x
+              } else {
+                ""
+              }
+            }
+          )
+          tmp[tmp != ""]
+        }
+      )
+    )
+    mod_con_c <- unlist(
+      sapply(
+        mod_extra_c,
+        function(m) {
+          tmp <- mapply(
+            xt = ex_con_term, x = extra_con,
+            FUN = function(xt, x) {
+              if (grepl(paste0("\\w", xt, "\\w"), m)) {
+                x
+              } else {
+                ""
+              }
+            }
+          )
+          tmp[tmp != ""]
+        }
+      )
+    )
+    mod_extra_b <- unlist(
+      sapply(
+        keys_g,
+        function(k) {
+          tmp <- mapply(
+            xv = extra_vars, x = extra,
+            FUN = function(xv, x) {
+              if (sum(!xv %in% k) == 0) {
+                x
+              } else {
+                ""
+              }
+            }
+          )
+          tmp[tmp != ""]
+        }
+      )
+    )
+    mod_con_b <- unlist(
+      sapply(
+        mod_extra_b,
+        function(m) {
+          tmp <- mapply(
+            xt = ex_con_term, x = extra_con,
+            FUN = function(xt, x) {
+              if (grepl(paste0("\\w", xt, "\\w"), m)) {
+                x
+              } else {
+                ""
+              }
+            }
+          )
+          tmp[tmp != ""]
+        }
+      )
+    )
+    con_exclude <- extra_con[!extra_con %in% c(mod_con_c, mod_con_b)]
+    if (length(con_exclude) > 0) {
+      warning(
+        paste(
+          "The following code in 'extra' appears be a constraint and was not",
+          "included in the final model because the term did not match another",
+          "term in 'extra'.",
+          "\n  This may have been due to a typo or its partner being excluded",
+          "earlier.",
+          "\n  Check other warnings to find omitted code or examine the below",
+          "code carefully for errors.\n   ",
+          paste(con_exclude, collapse = "\n   ")
+        )
+      )
+    }
+    mod_extra_gen <- unlist(
+      sapply(extra, function(x) x[!x %in% c(mod_extra_c, mod_extra_b)])
+    )
+  } else {
+    mod_extra_c <- NULL
+    mod_con_c <- NULL
+    mod_extra_b <- NULL
+    mod_con_b <- NULL
+    mod_extra_gen <- NULL
+  }
   if (length(x_vars) > 1) {
     x_cors <- paste(
       sapply(
@@ -455,20 +784,24 @@ sem.path <- function(
   # Full structural model
   if (!is.null(cfa_fit)) {
     mod_cfa <- paste0(
-      sapply(
-        cfa_par,
-        function(x) {
-          x <- x[x$op %in% "=~", ]
-          i <- unique(x$lhs[x$op == "=~"])
-          xi <- lapply(i, function(y) x$rhs[x$lhs == y])
-          paste(
-            mapply(
-              function(j, k) paste(j, "=~", paste(k, collapse = " + ")),
-              j = i, k = xi, SIMPLIFY = FALSE
-            ),
-            collapse = "\n"
-          )
-        }
+      c(
+        sapply(
+          cfa_par,
+          function(x) {
+            x <- x[x$op %in% "=~", ]
+            i <- unique(x$lhs[x$op == "=~"])
+            xi <- lapply(i, function(y) x$rhs[x$lhs == y])
+            paste(
+              mapply(
+                function(j, k) paste(j, "=~", paste(k, collapse = " + ")),
+                j = i, k = xi, SIMPLIFY = FALSE
+              ),
+              collapse = "\n"
+            )
+          }
+        ),
+        mod_extra_c,
+        mod_con_c
       ),
       collapse = "\n"
     )
@@ -477,39 +810,82 @@ sem.path <- function(
   }
   if (!is.null(bif_fit)) {
     mod_bif <- paste0(
-      mapply(
-        x = bif_par, y = bif_y,
-        FUN = function(x, y) {
-          if (length(y) > 0) {
-            x1 <- x[x$op == "=~" |
+      c(
+        mapply(
+          x = bif_par, y = bif_y,
+          FUN = function(x, y) {
+            if (length(y) > 0) {
+              x1 <- x[x$op == "=~" |
                       (x$op == "~~" & !(x$lhs %in% y | x$rhs %in% y)), ]
-            x2 <- x[x$op == "~~" & (x$lhs %in% y | x$rhs %in% y), ]
-            paste0(
-              paste(x1$lhs, x1$op, x1$est, "*", x1$rhs, collapse = "\n"),
-              "\n",
-              paste(x2$lhs, x2$op, x2$rhs, collapse = "\n")
-            )
-          } else {
-            x1 <- x[x$op == "=~", ]
-            xn <- unique(x1$lhs)
-            x2 <- x[x$lhs %in% xn & x$rhs %in% xn & x$op == "~~", ]
-            paste0(
-              paste(x1$lhs, x1$op, x1$rhs, collapse = "\n"), "\n",
-              paste(x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n")
-            )
+              x2 <- x[x$op == "~~" & (x$lhs %in% y | x$rhs %in% y), ]
+              paste0(
+                paste(x1$lhs, x1$op, x1$est, "*", x1$rhs, collapse = "\n"),
+                "\n",
+                paste(x2$lhs, x2$op, x2$rhs, collapse = "\n")
+              )
+            } else {
+              x1 <- x[x$op == "=~", ]
+              xn <- unique(x1$lhs)
+              x2 <- x[x$lhs %in% xn & x$rhs %in% xn & x$op == "~~", ]
+              paste0(
+                paste(x1$lhs, x1$op, x1$rhs, collapse = "\n"), "\n",
+                paste(x2$lhs, x2$op, x2$est, "*", x2$rhs, collapse = "\n")
+              )
+            }
           }
-        }
+        ),
+        mod_extra_b,
+        mod_con_b
       ),
       collapse = "\n"
     )
   } else {
     mod_bif <- NULL
   }
-  mod1 <- paste0(c(mod_cfa, mod_bif, x_cors, path, extra), collapse = "\n")
+  if (is.null(item_rel)) {
+    mods_i <- sapply(items, function(i) paste0(i, "_l =~ ", i))
+  } else {
+    mods_i <- mapply(
+      i = items, is = seq_along(items),
+      FUN = function(i, is) {
+        i_l <- paste0(i, "_l")
+        if (length(item_rel) == 1) {
+          uv <- 1 - item_rel
+          cv <- item_rel
+          paste(
+            c(
+              paste0(i_l, " =~ 1 * ", i),
+              paste0(i_l, " ~~ cv", is, " * ", i_l),
+              paste0(i, " ~~ uv", is, " * ", i),
+              paste0("uv", is, " == cv", is, " * ", uv / cv)
+            ),
+            collapse = "\n"
+          )
+        } else {
+          if (i %in% names(item_rel)) {
+            uv <- 1 - item_rel[i]
+            cv <- item_rel[i]
+            paste(
+              c(
+                paste0(i_l, " =~ 1 * ", i),
+                paste0(i_l, " ~~ cv", is, " * ", i_l),
+                paste0(i, " ~~ uv", is, " * ", i),
+                paste0("uv", is, " == cv", is, " * ", uv / cv)
+              ),
+              collapse = "\n"
+            )
+          } else {
+            paste(i_l, "=~", i)
+          }
+        }
+      }
+    )
+  }
+  mod1 <- paste0(
+    c(mod_cfa, mod_bif, mods_i, x_cors, path, mod_extra_gen), collapse = "\n"
+  )
   mod <- list(mod1)
   names(mod) <- name
-  keys_s <- list(c(unlist(cfa_keys), unlist(bif_keys), items))
-  names(keys_s) <- name
   fit <- sem.check(
     mod, data = data, keys_s = keys_s,
     fit_save = fit_save, fit_measures = fit_measures, progress = progress,
