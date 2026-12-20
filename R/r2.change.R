@@ -394,6 +394,32 @@ r2.change <- function(
                    !names(keys) %in% c(names(keys_g), names(keys_b))]
   items <- c(X, Y, Z)[c(X, Y, Z) %in% names(data)]
   items_o <- items[items %in% ordered]
+  if (!is.null(keys_c)) {
+    item_miss_c <- unlist(keys_c)[!unlist(keys_c) %in% names(data)]
+    if (length(item_miss_c) > 0) {
+      stop(
+        paste(
+          "The following items from 'keys' do not appear to be in 'data'.",
+          "\n  Check that 'keys' is correctly specified and that the correct",
+          "data file has been included.\n    ",
+          paste(item_miss_c, collapse = "\n    ")
+        )
+      )
+    }
+  }
+  if (!is.null(keys_g)) {
+    item_miss_g <- unlist(keys_g)[!unlist(keys_g) %in% names(data)]
+    if (length(item_miss_g) > 0) {
+      stop(
+        paste(
+          "The following items from 'keys_g' do not appear to be in 'data'.",
+          "\n  Check that 'keys_g' is correctly specified and that the correct",
+          "data file has been included.\n    ",
+          paste(item_miss_g, collapse = "\n    ")
+        )
+      )
+    }
+  }
   if (length(items_o) > 0) {
     if (items_o %in% c(X, Z)) {
       stop(
@@ -518,6 +544,8 @@ r2.change <- function(
     }
     if (sum(unlist(extra_vars) %in% items) > 0) {
       ex_i0 <- unlist(extra_vars)[unlist(extra_vars) %in% items]
+      # Items with unspecified reliability or items with reliability of 1
+      # cannot be included in extra.
       if (is.null(item_rel)) {
         ex_i <- ex_i0
       } else if (length(item_rel) == 1) {
@@ -528,8 +556,6 @@ r2.change <- function(
         }
       } else {
         ex_i <- c(
-          # Items with unspecified reliability or items with reliability of 1
-          # cannot be included in extra.
           ex_i0[(!ex_i0 %in% items_sp)], ex_i0[names(item_rel)[item_rel == 1]]
         )
       }
@@ -597,7 +623,7 @@ r2.change <- function(
           paste0(
             "The following items were found in 'extra' but do not match ",
             "either a variable name in a keys list, an X, Y, or Z variable, ",
-            "or standard lavaan code.",
+            "or a variable in 'data'.",
             "\n  Code with the variables has not been included in the models.",
             "\n    ", paste(extra_vars2, collapse = "\n    ")
           )
@@ -646,9 +672,9 @@ r2.change <- function(
             "Items from different keys were included in the same equation in",
             "'extra'.",
             "\n  This merges measurement models and it is generally not",
-            "advisable without good reason.",
-            "\n  Consider removing the following offending elements of",
-            "'extra':\n   ", paste(extra[warn_difkey], collapse = "\n    ")
+            "advisable.",
+            "\n  Consider removing the following elements of 'extra':\n   ",
+            paste(extra[warn_difkey], collapse = "\n    ")
           )
         )
       }
