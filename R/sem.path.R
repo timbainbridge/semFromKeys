@@ -146,7 +146,10 @@ sem.path <- function(
   ##### Below adapted from esem.from.mods() #####
   if (!is.null(cfa_fit)) {
     if (!is.list(cfa_fit) & inherits(cfa_fit, "lavaan")) {
+      cfa_name_change <- TRUE
       cfa_fit <- list(factor = cfa_fit)
+    } else {
+      cfa_name_change <- FALSE
     }
     if (sum(sapply(cfa_fit, function(x) !inherits(x, "lavaan"))) > 0) {
       stop(
@@ -164,7 +167,10 @@ sem.path <- function(
   if (!is.null(bif_fit)) {
     # Single model instead of list.
     if (!is.list(bif_fit) & inherits(bif_fit, "lavaan")) {
+      bif_name_change <- TRUE
       bif_fit <- list(bifactor = bif_fit)
+    } else {
+      bif_name_change <- FALSE
     }
     if (sum(sapply(bif_fit, function(x) !inherits(x, "lavaan"))) > 0) {
       stop(
@@ -181,7 +187,7 @@ sem.path <- function(
   }
   if (!is.null(cfa_fit)) {
     cfa_par <- sapply(cfa_fit, parameterEstimates, simplify = FALSE)
-    cfa_keys <- sapply(cfa_par, function(x) x$rhs[x$op == "=~"])
+    cfa_keys <- lapply(cfa_par, function(x) x$rhs[x$op == "=~"])
     cfa_names <- sapply(
       cfa_par,
       function(x) {
@@ -200,7 +206,7 @@ sem.path <- function(
       }
     )
     if (!is.null(names(cfa_fit))) {
-      if (sum(names(cfa_fit) != cfa_names) > 0) {
+      if (!cfa_name_change & (sum(names(cfa_fit) != cfa_names) > 0)) {
         warning(
           paste(
             "At least one of the names of 'cfa_fit' does not match its factor",
@@ -253,12 +259,12 @@ sem.path <- function(
       )
     }
     if (!is.null(names(bif_fit))) {
-      if (sum(names(bif_fit) != bif_names) > 0) {
+      if (!bif_name_change & (sum(names(bif_fit) != bif_names) > 0)) {
         warning(
           paste(
-            "At least one of the names of 'bif_fit' does not match its general",
-            "factor name.",
-            "Names of returned objects are based on factor names",
+            "At least one of the names of 'bif_fit' does not match its",
+            "general factor name.",
+            "\n  Names of returned objects are based on factor names",
             "so they will not match the names of 'bif_fit'."
           )
         )
@@ -296,6 +302,18 @@ sem.path <- function(
         )
       )
     }
+    cfa_in_bif <- sapply(
+      cfa_keys, function(x) sum(x %in% unlist(bif_keys)) == length(x)
+    )
+    if (any(cfa_in_bif)) {
+      stop(
+        paste(
+          "All the items in the following CFA models are in a bi-factor model.",
+          "This is not permitted.\n    ",
+          paste(names(cfa_in_bif), collapse = "\n    ")
+        )
+      )
+    }
   }
   ##### Above adapted from esem.from.mods() #####
 
@@ -327,6 +345,14 @@ sem.path <- function(
       paste(
         "Correlations ('~~') and constraints ('==', '>', and '<') should be",
         "specified in 'extra' not in 'path'."
+      )
+    )
+  }
+  if (any(grepl("=~", path))) {
+    stop(
+      paste(
+        "Factor specifications ('=~') should be included in measurement",
+        "models (i.e., 'cfa_fit' and 'bif_fit') not 'path'."
       )
     )
   }
@@ -379,10 +405,8 @@ sem.path <- function(
     if (any(ex_fac)) {
       stop(
         paste0(
-          "The following 'extra' code included '=~', which is currently not ",
-          "supported. ",
-          "\n  Please include items that define factors in 'keys' or 'keys_g' ",
-          "instead.\n    ", paste(extra[ex_fac], collapse = "\n   ")
+          "Factor specifications ('=~') should be included in measurement",
+          "models (i.e., 'cfa_fit' and 'bif_fit') not 'extra'."
         )
       )
     }
@@ -403,7 +427,12 @@ sem.path <- function(
     extra_con <- extra[!ex_sel]
     extra <- extra[ex_sel]
     if (length(extra_vars) > 0) {
-      items_x <- extra_vars[!extra_vars %in% c(names(cfa_keys), bif_b_keys)]
+      items_x_sel <- !unlist(extra_vars) %in%
+        c(
+          unlist(cfa_keys), unlist(bif_keys),
+          names(cfa_keys), unlist(bif_b_keys)
+        )
+      items_x <- unlist(extra_vars)[items_x_sel]
       items <- c(items_s, items_x)
       if (length(items_x) > 0) {
         item_miss_x <- items_x[!items_x %in% names(data)]
@@ -411,7 +440,8 @@ sem.path <- function(
           stop(
             paste0(
               "'", item_miss_x[1], "' is in 'extra' but does not match ",
-              "either a latent variable name, nor a variable name in 'data'."
+              "an item in a CFA or bi-factor measruement model, a latent",
+              "variable name, or a variable name in 'data'."
             )
           )
         }
@@ -481,17 +511,6 @@ sem.path <- function(
         )
       )
     }
-  }
-  if (any(!items %in% names(data))) {
-    stop(
-      paste(
-        "The following items were detected in 'path' or 'extra' but they are",
-        "not included in 'data'.",
-        "\n  Please check that the item is spelled correctly and that the",
-        "correct data file was specified.\n    ",
-        paste(items[!items %in% names(data)], collapse = "\n    ")
-      )
-    )
   }
   keys_s <- list(c(unlist(cfa_keys), unlist(bif_keys), items))
   names(keys_s) <- name
@@ -641,7 +660,7 @@ sem.path <- function(
         function(x) {
           any(
             sapply(
-              c(keys_c, keys_g),
+              c(cfa_keys, bif_keys),
               function(k) {
                 tmp <- x %in% k
                 # All in k or none in k = FALSE, else TRUE
@@ -667,7 +686,7 @@ sem.path <- function(
     ex_con_term <- sapply(extra_con, function(y) gsub(" |(==|>|<).*", "", y))
     mod_extra_c <- unlist(
       sapply(
-        keys_c,
+        cfa_keys,
         function(k) {
           tmp <- mapply(
             xv = extra_vars, x = extra,
@@ -703,7 +722,7 @@ sem.path <- function(
     )
     mod_extra_b <- unlist(
       sapply(
-        keys_g,
+        bif_keys,
         function(k) {
           tmp <- mapply(
             xv = extra_vars, x = extra,
@@ -815,8 +834,8 @@ sem.path <- function(
     mod_bif <- paste0(
       c(
         mapply(
-          x = bif_par, y = bif_y,
-          FUN = function(x, y) {
+          x = bif_par, b = bif_b_keys, y = bif_y,
+          FUN = function(x, b, y) {
             if (length(y) > 0) {
               x1 <- x[x$op == "=~" |
                       (x$op == "~~" & !(x$lhs %in% y | x$rhs %in% y)), ]
