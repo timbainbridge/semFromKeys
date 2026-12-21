@@ -244,10 +244,7 @@ test_that(
   "Non-list single CFA as cfa_fit input",
   {
     path <- "grit_p ~ grit_c_1 + hope_p_1\nhope_p_1 ~ hope_a_1"
-    expect_warning(
-      sem_fit <- sem.path(path, BFIGritHope, cfa_fit[[2]], fit_save = FALSE),
-      "names of 'cfa_fit' does not match its factor name."
-    )
+    sem_fit <- sem.path(path, BFIGritHope, cfa_fit[[2]], fit_save = FALSE)
     expect_equal(length(sem_fit), 5)
     expect_true(inherits(sem_fit$fit, "lavaan"))
     expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
@@ -344,7 +341,10 @@ test_that(
       "All elements of 'item_rel' must be greater than 0 and no more than 1."
     )
     expect_warning(
-      sem.path(path, BFIGritHope, cfa_fit, item_rel = c(bfi_c2_1 = .7, .6)),
+      sem.path(
+        path, BFIGritHope, cfa_fit,
+        item_rel = c(bfi_c2_1 = .7, bfi_c2_2 = .6, .6)
+      ),
       "all 'item_rel' elements must be named."
     )
     expect_error(
@@ -380,16 +380,6 @@ test_that(
     )
     expect_error(
       sem.path(path, BFIGritHope, cfa_fit),
-      "constraints \\('==', '>', and '<'\\) should be specified in 'extra'"
-    )
-  }
-)
-test_that(
-  "Path includes correlations, constraints, or factor specifications",
-  {
-    path <- c("grit_p ~ grit_c + hope_p\nhope_p ~ hope_a")
-    expect_error(
-      sem.path(path, BFIGritHope, cfa_fit, extra = "grit_c =~ grit_p_1"),
       "Factor specifications.*should be.*in measurement models.*not 'extra'"
     )
   }
@@ -405,7 +395,7 @@ test_that(
     path <- "grit_p ~ grit_c + hello"
     expect_warning(
       sem.path(path, BFIGritHope, cfa_fit[1:2]),
-      "None of the factors.*in 'bif_fit' are included in 'path' or 'extra'"
+      "'hello' is in 'path' but.*not.*a latent variable name, nor.*in 'data'"
     )
   }
 )

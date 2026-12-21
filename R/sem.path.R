@@ -326,7 +326,8 @@ sem.path <- function(
     }
   }
   if (length(item_rel) > 1) {
-    if (length(item_rel) != length(names(item_rel))) {
+    item_rel_n <- names(item_rel)[names(item_rel) != ""]
+    if (length(item_rel) != length(item_rel_n)) {
       stop(
         paste(
           "When 'item_rel' is greater than length 1, all 'item_rel' elements",
@@ -433,7 +434,7 @@ sem.path <- function(
           names(cfa_keys), unlist(bif_b_keys)
         )
       items_x <- unlist(extra_vars)[items_x_sel]
-      items <- c(items_s, items_x)
+      items <- unique(c(items_s, items_x))
       if (length(items_x) > 0) {
         item_miss_x <- items_x[!items_x %in% names(data)]
         if (length(item_miss_x) > 0) {
