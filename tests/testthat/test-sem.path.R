@@ -32,7 +32,10 @@ test_that(
 test_that(
   "'sem.path' works with fixed non-zero path",
   {
-    path <- "grit_p ~ .5 * grit_c + .5 * hope_p + bfi_c1_1\nhope_p ~ hope_a"
+    path <- "
+      grit_p ~ .5 * grit_c + .5 * hope_p + bfi_c1_1
+      hope_p ~ hope_a
+    "
     sem_fit <- sem.path(path, BFIGritHope, cfa_fit, fit_save = FALSE)
     expect_equal(length(sem_fit), 5)
     expect_true(inherits(sem_fit$fit, "lavaan"))
@@ -46,7 +49,7 @@ test_that(
   }
 )
 test_that(
-  "'sem.path' with a specified estimator (few work)",
+  "'sem.path' with a specified estimator",  # Few work
   {
     path <- "grit_p ~ grit_c + hope_p\nhope_p ~ hope_a"
     sem_fit <-
@@ -60,12 +63,12 @@ test_that(
   }
 )
 test_that(
-  "'sem.path' works with bif_fit",
+  "'sem.path' works with bif_fit, specified as single object",
   {
     path <- "grit ~ hope_p + bfi_c1_1\nhope_p ~ hope_a"
     extra <- "grit ~~ hope_a"
     sem_fit <- sem.path(
-      path, BFIGritHope, cfa_fit[3:4], bif_fit["grit"], extra = extra,
+      path, BFIGritHope, cfa_fit[3:4], bif_fit[["grit"]], extra = extra,
       fit_save = TRUE
     )
     expect_equal(length(sem_fit), 6)
@@ -73,7 +76,7 @@ test_that(
     expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
     expect_equal(nrow(sem_fit$b), 3)
     expect_equal(nrow(sem_fit$r2), 2)
-    expect_equal(nrow(sem_fit$cors), 7)
+    expect_equal(nrow(sem_fit$cors), 9)
     # SE for standardised par ! necessarily = 0
     par <- parameterEstimates(sem_fit$fit, remove_step1 = FALSE)
     expect_equal(par$est[par$lhs == "grit_c" & par$rhs == "grit_p"], 0)
@@ -87,30 +90,31 @@ test_that(
 test_that(
   "'sem.path' works with bif_fit where a group factor is involved",
   {
-    path <- "
-      grit_p ~ hope_p + bfi_c1_1
-      hope_p ~ hope_a
-    "
+    path <- "grit_p ~ hope_p + bfi_c1_1"
     extra <- "grit_p ~~ hope_a"
+    expect_error(
+      sem.path(
+        path, BFIGritHope, cfa_fit[["hope_a"]], bif_fit = bif_fit,
+        extra = extra, fit_save = TRUE
+      ),
+      "items in the following CFA models are in a bi-factor model"
+    )
     expect_warning(
       sem.path(
-        path, BFIGritHope, cfa_fit["hope_a"], bif_fit = bif_fit, extra = extra,
-        fit_save = TRUE
+        path, BFIGritHope, bif_fit = bif_fit, fit_save = TRUE
       ),
       "A bi-factor group factor is included as a path variable."
     )
     sem_fit <- suppressWarnings(
-      sem.path(
-        path, BFIGritHope, cfa_fit["hope_a"], bif_fit = bif_fit, extra = extra,
-        fit_save = TRUE
+      sem.path(path, BFIGritHope, bif_fit = bif_fit, fit_save = TRUE
       )
     )
     expect_equal(length(sem_fit), 6)
     expect_true(inherits(sem_fit$fit, "lavaan"))
     expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
-    expect_equal(nrow(sem_fit$b), 3)
-    expect_equal(nrow(sem_fit$r2), 2)
-    expect_equal(nrow(sem_fit$cors), 11)
+    expect_equal(nrow(sem_fit$b), 2)
+    expect_equal(nrow(sem_fit$r2), 1)
+    expect_equal(nrow(sem_fit$cors), 12)
   }
 )
 test_that(
@@ -182,7 +186,13 @@ test_that(
   {
     path <- "grit_p ~ grit_c + hope_p\nhope_p ~ hope_a"
     extra <- "grit_c ~~ hope_a\ngrit_c_1 ~~ grit_p_1"
-    sem_fit <- sem.path(path, BFIGritHope, cfa_fit, extra = extra)
+    expect_warning(
+      sem.path(path, BFIGritHope, cfa_fit, extra = extra),
+      "Items from different keys were included in the same equation in 'extra'"
+    )
+    sem_fit <- suppressWarnings(
+      sem.path(path, BFIGritHope, cfa_fit, extra = extra)
+    )
     expect_equal(length(sem_fit), 6)
     expect_true(inherits(sem_fit$fit, "lavaan"))
     expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
@@ -315,3 +325,105 @@ test_that(
     )
   }
 )
+test_that(
+  "'item_rel' outside range",
+  {
+    path <- "grit_p ~ grit_c + hope_p + bfi_c2_1 + bfi_c2_2\nhope_p ~ hope_a"
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit, item_rel = 1.01),
+      "'item_rel' must be greater than 0 and no more than 1."
+    )
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit, item_rel = 0),
+      "'item_rel' must be greater than 0 and no more than 1."
+    )
+    expect_error(
+      sem.path(
+        path, BFIGritHope, cfa_fit, item_rel = c(bfi_c2_1 = 0, bfi_c2_2 = 1.01)
+      ),
+      "All elements of 'item_rel' must be greater than 0 and no more than 1."
+    )
+    expect_warning(
+      sem.path(path, BFIGritHope, cfa_fit, item_rel = c(bfi_c2_1 = .7, .6)),
+      "all 'item_rel' elements must be named."
+    )
+    expect_error(
+      sem.path(
+        path, BFIGritHope, cfa_fit, item_rel = c(bfi_c2_1 = .8)
+      ),
+      "items were.*in 'path' or 'extra' but were not.*in 'item_rel'."
+    )
+    expect_warning(
+      sem.path(
+        path, BFIGritHope, cfa_fit,
+        item_rel = c(bfi_c2_1 = .7, bfi_c2_2 = .7, hello = .6)
+      ),
+      "items were.*in 'item_rel' but were not.*in 'path' or 'extra'."
+    )
+  }
+)
+test_that(
+  "Path includes correlations, constraints, or factor specifications",
+  {
+    path <- c("grit_p ~ grit_c + hope_p\nhope_p ~ hope_a", "hope_a ~~ grit_c")
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit),
+      "Correlations \\('~~'\\).*should be specified in 'extra'"
+    )
+    path <- c("grit_p ~ con * grit_c + hope_p\nhope_p ~ hope_a", "con > .5")
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit),
+      "constraints \\('==', '>', and '<'\\) should be specified in 'extra'"
+    )
+    path <- c(
+      "grit_p ~ con * grit_c + hope_p\nhope_p ~ hope_a", "grit_c =~ grit_p_1"
+    )
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit),
+      "constraints \\('==', '>', and '<'\\) should be specified in 'extra'"
+    )
+  }
+)
+test_that(
+  "Path includes correlations, constraints, or factor specifications",
+  {
+    path <- c("grit_p ~ grit_c + hope_p\nhope_p ~ hope_a")
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit, extra = "grit_c =~ grit_p_1"),
+      "Factor specifications.*should be.*in measurement models.*not 'extra'"
+    )
+  }
+)
+test_that(
+  "Unused factors or items",
+  {
+    path <- "grit_p ~ grit_c + bfi_c2_2"
+    expect_warning(
+      sem.path(path, BFIGritHope, cfa_fit[1:2], bif_fit["hope"]),
+      "None of the factors.*in 'bif_fit' are included in 'path' or 'extra'"
+    )
+    path <- "grit_p ~ grit_c + hello"
+    expect_warning(
+      sem.path(path, BFIGritHope, cfa_fit[1:2]),
+      "None of the factors.*in 'bif_fit' are included in 'path' or 'extra'"
+    )
+  }
+)
+test_that(
+  "Item correlations with reliability = 1",
+  {
+    path <- "grit_p ~ grit_c + hope_p + bfi_c2_1 + bfi_c2_2"
+    extra <- "bfi_c2_1 ~~ bfi_c2_2"
+    expect_warning(
+      sem.path(path, BFIGritHope, cfa_fit[c(1:2, 4)], extra = extra),
+      "Single-item variables with.*reliability of 1 cannot be related"
+    )
+    expect_warning(
+      sem.path(
+        path, BFIGritHope, cfa_fit[c(1:2, 4)], extra = extra, item_rel = .7
+      ),
+      "Multiple single-item indicators cannot be included in the same equation"
+    )
+  }
+)
+# TODO: Add tests of labels and constraints
