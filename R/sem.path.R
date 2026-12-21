@@ -8,8 +8,10 @@
 #' @inheritParams sem.check
 #' @inheritParams r2.change item_rel
 #' @param path
-#' Regression or paths between latent variables or single-item indicators in
-#' lavaan code.
+#' A string or a vector of strings of lavaan code indicating regression paths
+#' between latent variables or single-item indicators.
+#' Line breaks can be indicated with separate strings, actual line breaks in a
+#' string, or "\n".
 #' @param cfa_fit
 #' A named list of fitted lavaan objects of CFA models.
 #' Can be `NULL` if `bif_fit` is not `NULL`.
@@ -25,7 +27,7 @@
 #' The name should be unique for each set of models, or outputs from calls with
 #' the same name will be overwritten.
 #' @param extra
-#' A string of lavaan code to be appended to the model.
+#' A string or a vector of strings of lavaan code to be appended to the model.
 #' The argument can be used to set constraints, fix parameters to
 #' specific values, or allow correlations between item residuals.
 #'
@@ -43,16 +45,22 @@
 #' The function runs an SEM with fitted CFA models, a specified path, and,
 #' optionally, 'extra' lavaan code.
 #' The function uses Rosseel and Loh's (2022) "Structure-After-Measurement"
-#' (SAM) procedure to control for interpretational confounding.
-#' Specifically, `sem.path()` uses the local SAM method not the global SAM method
-#' because Rosseel and Loh (2022) "recommend local SAM over global SAM whenever
-#' possible." (p. 21 of the pre-print version).
+#' (SAM) procedure to control for Interpretational Confounding (Burt, 1976, see
+#' the Interpretational Confounding section below).
+#' Specifically, `sem.path()` uses the local SAM method not the global SAM
+#' method because Rosseel and Loh (2022) "recommend local SAM over global SAM
+#' whenever possible." (p. 21 of the pre-print version).
 #'
-#' Like lavaan, `sem.path()` models assume independent variables in the
-#' structural model should be allowed to correlate by default but extends the
-#' treatment to single-item variables.
-#' As a corollary, if you do not want any combination of independent variables
-#' to correlate freely, you will have to specify that in 'extra' (see examples).
+#' The function supports single-item indicators, which can be included in `path`
+#' or `extra`.
+#' These are treated as single-item latent variables in the structural models.
+#' The latent variable of single-item indicator are labelled as item_l where
+#' item indicates the item name.
+#' Single items' reliabilities can be set with the `item_rel` argument.
+#' If it is a single value all items are assumed to have that reliability.
+#' To set different reliabilities for different items, `item_rel` must be a
+#' named vector where names are the item names and values are the reliability
+#' values (see examples).
 #'
 #' The model relies on [sem.check()] for the back-end of running the models.
 #' This enables saving inputs and outputs from model runs (with
@@ -65,25 +73,12 @@
 #' For further details on how this works, see the [sem.check()] function
 #' documentation.
 #'
-#' Note that latent variables that are included in a measurement model that are
-#' not part of a regression path are assumed (by [lavaan::sam()]) to be
-#' unrelated, even if explicitly freed in the code.
-#' In most cases, you would not want such variables; however, if you include a
-#' bi-factor model, group variables that are not part of the structural path
-#' model will be assumed to be unrelated to other structural variables,
-#' so `sem.path()` cannot work with bi-factor models in its current form.
-#' Similarly, if you are attempting to follow Hayes (2021) recommendations for
-#' incremental validity, then there is no way to force the focal variable to
-#' correlate with the outcome using SAM and, by extension, `sem.path()`.
-#' In this case, [r2.change()] should be used instead.
-#'
-#' Finally, the function also does not currently work correctly with ESEM.
-#' The latest lavaan version (0.7-2 at time of writing) and earlier incorrectly
-#' treats factor covariances as equal in SAM with `sam_method = "local"`.
-#' In the future, the function may change to allow users to select
-#' `sem_method = "global"` or to select "global" dynamically when an ESEM is
-#' included but neither of these is currently implemented, so you should also
-#' *NOT* include ESEM in `sem.path()` models.
+#' ESEM components are not currently supported in `sem.path()`.
+#' The function currently uses Local SAM and [lavaan::sam()] incorrectly treats
+#' factor covariances as equal (up to version 0.7-4 at time of writing).
+#' There are plans (https://github.com/timbainbridge/semFromKeys/issues/48) to
+#' dynamically switch to the Global SAM method when an ESEM is included but the
+#' functionality has not yet been implemented.
 #'
 #' @inheritSection esem.from.keys Interpretational Confounding
 #'
@@ -327,15 +322,19 @@ sem.path <- function(
       )
     }
   }
-  if (any(grepl("~~", path))) {
-    stop("Correlations ('~~') should be specified in 'extra' not in 'path'.")
+  if (any(grepl("~~|==|>|<", path))) {
+    stop(
+      paste(
+        "Correlations ('~~') and constraints ('==', '>', and '<') should be",
+        "specified in 'extra' not in 'path'."
+      )
+    )
   }
-  path <- unlist(lapply(path, function(y) stringr::str_split(y, "\n")))
-  path_vars0 <- gsub("((\\+|~).*?(\\*))", " ", path)
-  # Remove punctuation
-  path_vars1 <- gsub("\\+|~|\n", " ", path_vars0)
-  path_vars2 <- unique(unlist(stringr::str_split(path_vars1, " +")))
-  path_vars <- path_vars2[path_vars2 != ""]
+  path <- paste(path, collapse = "\n")
+  path_vars1 <- stringr::str_split(
+    gsub("((\\+|~).*?(\\*))", " ", path), "\\+|~|\n| ", simplify = TRUE
+  )
+  path_vars <- unique(path_vars1[path_vars1 != ""])
   if (sum(path_vars %in% bif_groups) > 0) {
     pvg <- path_vars[path_vars %in% bif_groups]
     warning(
@@ -393,7 +392,7 @@ sem.path <- function(
       function(y) {
         tmp0 <- ifelse(grepl("==|>|<", y), NA, y)
         tmp <- stringr::str_split(
-          gsub("((\\+|~~|~).*?(\\*))", " ", tmp0), "\\+|~|\n| ",
+          gsub("((\\+|~~|~).*?(\\*))", " ", tmp0), "\\+|~|~~| ",
           simplify = TRUE
         )
         tmp[tmp != ""]
@@ -762,6 +761,10 @@ sem.path <- function(
     mod_extra_b <- NULL
     mod_con_b <- NULL
     mod_extra_gen <- NULL
+  }
+  x_vars <- ifelse(x_vars %in% items, paste0(x_vars, "_l"), x_vars)
+  for (i in items) {
+    path <- gsub(paste0("\\b", i, "\\b"), paste0(i, "_l"), path)
   }
   if (length(x_vars) > 1) {
     x_cors <- paste(
