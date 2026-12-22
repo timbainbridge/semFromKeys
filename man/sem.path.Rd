@@ -26,7 +26,7 @@ sem.path(
 \item{path}{A string or a vector of strings of lavaan code indicating regression paths
 between latent variables or single-item indicators.
 Line breaks can be indicated with separate strings, actual line breaks in a
-string, or "\n".}
+string, or \verb{\\n}.}
 
 \item{data}{A data frame or object coercible to a data frame.
 Data must include all observed variables used in any of the models.}
@@ -240,13 +240,11 @@ cfa_fit <- cfa.from.keys(keys, BFIGritHope, check = FALSE, fit_save = FALSE)
 
 # Run a path model with grit_c allowed to correlate with hope_p's residual
 # and the correlation between hope_a and grit_c constrained to 0.
-# Note: "\n" indicates a new line and is interpreted identically to an new
-# line by lavaan.
 sem_fit <- sem.path(
-  path = "grit_p ~ grit_c + hope_p + bfi_c1_1\nhope_p ~ hope_a",
+  path = c("grit_p ~ grit_c + hope_p + bfi_c1_1", "hope_p ~ hope_a"),
   data = BFIGritHope,
   cfa_fit = cfa_fit$fit,
-  extra = "grit_c ~~ hope_p\nhope_a ~~ 0*grit_c"
+  extra = c("grit_c ~~ hope_p", "hope_a ~~ 0*grit_c")
 )
 # Examine results
 summary(sem_fit)      # Standard lavaan summary
