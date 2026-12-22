@@ -353,7 +353,9 @@ sem.path <- function(
     stop(
       paste(
         "Factor specifications ('=~') should be included in measurement",
-        "models (i.e., 'cfa_fit' and 'bif_fit') not 'path'."
+        "models (i.e., 'cfa_fit' and 'bif_fit') not 'path'.",
+        "\n  Constrained factor loadings are currently not supported in",
+        "'sem.path'."
       )
     )
   }
@@ -384,7 +386,7 @@ sem.path <- function(
       stop(
         paste0(
           "'", item_miss[1], "' is in 'path' but does not match ",
-          "either a latent variable name, nor a variable name in 'data'."
+          "a latent variable name or a variable name in 'data'."
         )
       )
     }
@@ -405,9 +407,11 @@ sem.path <- function(
     ex_fac <- grepl("=~", extra)
     if (any(ex_fac)) {
       stop(
-        paste0(
+        paste(
           "Factor specifications ('=~') should be included in measurement",
-          "models (i.e., 'cfa_fit' and 'bif_fit') not 'extra'."
+          "models (i.e., 'cfa_fit' and 'bif_fit') not 'extra'.",
+          "\n  Constrained factor loadings are currently not supported in",
+          "'sem.path()'."
         )
       )
     }
@@ -424,9 +428,19 @@ sem.path <- function(
       }
     )
     ex_sel <- sapply(extra_vars, function(x) any(!is.na(x)))
+    # extra and extra_vars can be length 0 after the following
     extra_vars <- extra_vars[ex_sel]
     extra_con <- extra[!ex_sel]
     extra <- extra[ex_sel]
+    if (length(extra_vars) == 0) {
+      extra_vars <- NULL
+    }
+    if (length(extra) == 0) {
+      extra <- NULL
+    }
+    if (length(extra_con) == 0) {
+      extra_con <- NULL
+    }
     if (length(extra_vars) > 0) {
       items_x_sel <- !unlist(extra_vars) %in%
         c(
@@ -441,7 +455,7 @@ sem.path <- function(
           stop(
             paste0(
               "'", item_miss_x[1], "' is in 'extra' but does not match ",
-              "an item in a CFA or bi-factor measruement model, a latent",
+              "an item in a CFA or bi-factor measruement model, a latent ",
               "variable name, or a variable name in 'data'."
             )
           )
@@ -453,6 +467,7 @@ sem.path <- function(
   } else {
     items <- items_s
     extra_vars <- NULL
+    extra_con <- NULL
   }
   if (sum(!names(cfa_fit) %in% c(path_vars, extra_vars)) > 0) {
     cfa_ex <- names(cfa_fit)[!names(cfa_fit) %in% c(path_vars, extra_vars)]
@@ -521,7 +536,7 @@ sem.path <- function(
   } else {
     items_sp <- NULL
   }
-  if (length(item_rel) > 1) {
+  if (length(names(item_rel)) > 0) {
     if (any(!items %in% items_sp)) {
       items_ns <- items[!items %in% items_sp]
       warning(
@@ -605,21 +620,23 @@ sem.path <- function(
         extra_vars,
         function(x) ifelse(sum(items %in% x) >= 2, TRUE, FALSE)
       )
-      if (sum(ex_2i) >= 1) {
-        warning(
-          paste0(
-            "Multiple single-item indicators cannot be included in the same ",
-            "equation in 'extra'. ",
-            "\n  The following code includes an item that fails this ",
-            "condition and has been excluded from the models.",
-            "\n    ", paste(extra[ex_2i], collapse = "\n   ")
+      if (length(ex_2i) > 0) {
+        if (sum(ex_2i) >= 1) {
+          warning(
+            paste0(
+              "Multiple single-item indicators cannot be included in the same ",
+              "equation in 'extra'. ",
+              "\n  The following code includes an item that fails this ",
+              "condition and has been excluded from the models.",
+              "\n    ", paste(extra[ex_2i], collapse = "\n   ")
+            )
           )
-        )
-        extra_vars <- extra_vars[!ex_2i]
-        extra <- extra[!ex_2i]
+          extra_vars <- extra_vars[!ex_2i]
+          extra <- extra[!ex_2i]
+        }
       }
     }
-    if (!is.null(extra)) {
+    if (!is.null(extra) | !is.null(extra_con)) {
       extra_vars1 <- unique(unlist(extra_vars))
       extra_vars2 <-
         extra_vars1[!extra_vars1 %in%
@@ -684,7 +701,6 @@ sem.path <- function(
         )
       }
     }
-    ex_con_term <- sapply(extra_con, function(y) gsub(" |(==|>|<).*", "", y))
     mod_extra_c <- unlist(
       sapply(
         cfa_keys,
@@ -693,24 +709,6 @@ sem.path <- function(
             xv = extra_vars, x = extra,
             FUN = function(xv, x) {
               if (sum(!xv %in% k) == 0) {
-                x
-              } else {
-                ""
-              }
-            }
-          )
-          tmp[tmp != ""]
-        }
-      )
-    )
-    mod_con_c <- unlist(
-      sapply(
-        mod_extra_c,
-        function(m) {
-          tmp <- mapply(
-            xt = ex_con_term, x = extra_con,
-            FUN = function(xt, x) {
-              if (grepl(paste0("\\w", xt, "\\w"), m)) {
                 x
               } else {
                 ""
@@ -739,25 +737,75 @@ sem.path <- function(
         }
       )
     )
-    mod_con_b <- unlist(
-      sapply(
-        mod_extra_b,
-        function(m) {
-          tmp <- mapply(
-            xt = ex_con_term, x = extra_con,
-            FUN = function(xt, x) {
-              if (grepl(paste0("\\w", xt, "\\w"), m)) {
-                x
-              } else {
-                ""
+  }
+  if (!is.null(extra_con)) {
+    ex_con_term <- sapply(extra_con, function(y) gsub(" |(==|>|<).*", "", y))
+    if (!is.null(extra)) {
+      mod_con_c <- unlist(
+        sapply(
+          mod_extra_c,
+          function(m) {
+            tmp <- mapply(
+              xt = ex_con_term, x = extra_con,
+              FUN = function(xt, x) {
+                if (grepl(paste0("\\b", xt, "\\b"), m)) {
+                  x
+                } else {
+                  ""
+                }
               }
-            }
-          )
-          tmp[tmp != ""]
+            )
+            tmp[tmp != ""]
+          }
+        )
+      )
+      mod_con_b <- unlist(
+        sapply(
+          mod_extra_b,
+          function(m) {
+            tmp <- mapply(
+              xt = ex_con_term, x = extra_con,
+              FUN = function(xt, x) {
+                if (grepl(paste0("\\b", xt, "\\b"), m)) {
+                  x
+                } else {
+                  ""
+                }
+              }
+            )
+            tmp[tmp != ""]
+          }
+        )
+      )
+      mod_con_x <- mapply(
+        xt = ex_con_term, x = extra_con,
+        FUN = function(xt, x) {
+          if (grepl(paste0("\\b", xt, "\\b"), extra)) {
+            x
+          } else {
+            ""
+          }
         }
       )
+      mod_con_x <- mod_con_x[mod_con_x != ""]
+    } else {
+      mod_con_c <- NULL
+      mod_con_b <- NULL
+      mod_con_x <- NULL
+    }
+    mod_con_p <- mapply(
+      xt = ex_con_term, x = extra_con,
+      FUN = function(xt, x) {
+        if (grepl(paste0("\\b", xt, "\\b"), path)) {
+          x
+        } else {
+          ""
+        }
+      }
     )
-    con_exclude <- extra_con[!extra_con %in% c(mod_con_c, mod_con_b)]
+    mod_con_p <- mod_con_p[mod_con_p != ""]
+    con_exclude <-
+      extra_con[!extra_con %in% c(mod_con_c, mod_con_b, mod_con_p, mod_con_x)]
     if (length(con_exclude) > 0) {
       warning(
         paste(
@@ -768,18 +816,22 @@ sem.path <- function(
           "earlier.",
           "\n  Check other warnings to find omitted code or examine the below",
           "code carefully for errors.\n   ",
-          paste(con_exclude, collapse = "\n   ")
+          paste(con_exclude, collapse = "\n    ")
         )
       )
     }
     mod_extra_gen <- unlist(
-      sapply(extra, function(x) x[!x %in% c(mod_extra_c, mod_extra_b)])
+      sapply(
+        extra, function(x) x[!x %in% c(mod_extra_c, mod_extra_b, mod_con_p)]
+      )
     )
   } else {
     mod_extra_c <- NULL
     mod_con_c <- NULL
     mod_extra_b <- NULL
     mod_con_b <- NULL
+    mod_con_p <- NULL
+    mod_con_x <- NULL
     mod_extra_gen <- NULL
   }
   x_vars <- ifelse(x_vars %in% items, paste0(x_vars, "_l"), x_vars)
@@ -905,7 +957,11 @@ sem.path <- function(
     )
   }
   mod1 <- paste0(
-    c(mod_cfa, mod_bif, mods_i, x_cors, path, mod_extra_gen), collapse = "\n"
+    c(
+      mod_cfa, mod_bif, mods_i, x_cors, path, mod_con_p,
+      mod_extra_gen, mod_con_x
+    ),
+    collapse = "\n"
   )
   mod <- list(mod1)
   names(mod) <- name

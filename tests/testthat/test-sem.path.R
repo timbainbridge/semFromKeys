@@ -43,9 +43,34 @@ test_that(
     expect_equal(nrow(sem_fit$b), 4)
     expect_equal(nrow(sem_fit$r2), 2)
     expect_equal(nrow(sem_fit$cors), 3)
-    # No check for fixed values as these are unstandardised.
-    # The test is primarily to check that '.5's are correctly removed from
-    # x_vars and y_vars.
+    par <- parameterEstimates(sem_fit$fit)
+    expect_all_equal(
+      c(
+        par$est[par$lhs == "grit_p" & par$rhs == "grit_c"],
+        par$est[par$lhs == "grit_p" & par$rhs == "hope_p"]
+      ),
+      .5
+    )
+  }
+)
+test_that(
+  "'sem.path' works with constraints",
+  {
+    path <- "grit_p ~ equ * grit_c + hope_p + bfi_c1_1\nhope_p ~ hope_a"
+    extra <- c("grit_c ~~ ineq * hope_a", "ineq < .5\nequ == .2")
+    sem_fit <-
+      sem.path(path, BFIGritHope, cfa_fit, extra = extra, fit_save = FALSE)
+    expect_equal(length(sem_fit), 5)
+    expect_true(inherits(sem_fit$fit, "lavaan"))
+    expect_true(inherits(sem_fit$par_std, "lavaan.data.frame"))
+    expect_equal(nrow(sem_fit$b), 4)
+    expect_equal(nrow(sem_fit$r2), 2)
+    expect_equal(nrow(sem_fit$cors), 3)
+    expect_lt(sem_fit$cors$est.std[sem_fit$cors$rhs == "hope_a"], .5)
+    para <- parameterEstimates(sem_fit$fit, remove_step1 = FALSE)
+    expect_equal(
+      round(para$est[para$lhs == "grit_p" & para$rhs == "grit_c"], 5), .2
+    )
   }
 )
 test_that(
@@ -340,14 +365,14 @@ test_that(
       ),
       "All elements of 'item_rel' must be greater than 0 and no more than 1."
     )
-    expect_warning(
+    expect_error(
       sem.path(
         path, BFIGritHope, cfa_fit,
         item_rel = c(bfi_c2_1 = .7, bfi_c2_2 = .6, .6)
       ),
       "all 'item_rel' elements must be named."
     )
-    expect_error(
+    expect_warning(
       sem.path(
         path, BFIGritHope, cfa_fit, item_rel = c(bfi_c2_1 = .8)
       ),
@@ -380,22 +405,30 @@ test_that(
     )
     expect_error(
       sem.path(path, BFIGritHope, cfa_fit),
-      "Factor specifications.*should be.*in measurement models.*not 'extra'"
+      "Factor specifications.*should be.*in measurement models.*not 'path'"
     )
   }
 )
 test_that(
   "Unused factors or items",
   {
+    path <- "grit_p ~ grit_c + hello"
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit[1:2]),
+      "'hello' is in 'path' but.*not.*a latent variable name, nor.*in 'data'"
+    )
     path <- "grit_p ~ grit_c + bfi_c2_2"
     expect_warning(
       sem.path(path, BFIGritHope, cfa_fit[1:2], bif_fit["hope"]),
       "None of the factors.*in 'bif_fit' are included in 'path' or 'extra'"
     )
-    path <- "grit_p ~ grit_c + hello"
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit[1:2], extra = "grit_c_1 ~~ hello"),
+      "'hello' is in 'extra' but.*not.*a latent variable name, or.*in 'data'"
+    )
     expect_warning(
-      sem.path(path, BFIGritHope, cfa_fit[1:2]),
-      "'hello' is in 'path' but.*not.*a latent variable name, nor.*in 'data'"
+      sem.path(path, BFIGritHope, cfa_fit[1:2], extra = "c1 > .5"),
+      "code in 'extra'.*was not.*in the final model because.*did not match"
     )
   }
 )
@@ -416,4 +449,15 @@ test_that(
     )
   }
 )
-# TODO: Add tests of labels and constraints
+test_that(
+  "Factor in 'extra'",
+  {
+    path <- "grit_p ~ con * grit_c + hope_p\nhope_p ~ hope_a"
+    extra <- "grit_c =~ grit_p_1"
+    expect_error(
+      sem.path(path, BFIGritHope, cfa_fit, extra = extra),
+      "Factor specifications.*should be.*in measurement models.*not 'extra'"
+    )
+  }
+)
+
