@@ -290,14 +290,14 @@ test_that(
         BFIGritHope, X = "grit_c", Y = "grit_p", Z = "grit_c_1",
         keys = keys, fit_save = FALSE
       ),
-      "one element of 'items' is in 'keys'"
+      "Single-item indicators must not be an indicator of a latent variable."
     )
     expect_error(
       r2.change(
         BFIGritHope, X = "grit_c", Y = "hope_a_1", Z = "hope",
         keys = keys, keys_g = keys_g, keys_b = keys_b, fit_save = FALSE
       ),
-      "one element of 'items' is in 'keys_g'"
+      "Single-item indicators must not be an indicator of a latent variable."
     )
   }
 )
@@ -514,7 +514,7 @@ test_that(
           "grit_c_1 ~~ eq * grit_c_2", "equ == .15"
         )
       ),
-      "an inequality.*was not included in the final model"
+      "a constraint.*was not included in the final model"
     )
   }
 )

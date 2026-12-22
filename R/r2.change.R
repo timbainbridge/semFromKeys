@@ -473,8 +473,8 @@ r2.change <- function(
       paste(
         "The following variables have been identified as single-item",
         "indicators that are also in a CFA measurement model.",
-        "Single-item indicators must not be an indicator of a latent variable.",
-        "\n    ",
+        "\n  Single-item indicators must not be an indicator of a latent",
+        "variable.\n    ",
         paste(item_in_cfa, collapse = "\n    ")
       )
     )
@@ -485,9 +485,9 @@ r2.change <- function(
       paste(
         "The following variables have been identified as single-item",
         "indicators that are also in a bi-factor measurement model.",
-        "Single-item indicators must not be an indicator of a latent variable.",
-        "\n    ",
-        paste(item_in_bif, collapse = "\n    ")
+        "\\n  Single-item indicators must not be an indicator of a latent",
+        "variable.\n    ",
+        paste(items_in_bif, collapse = "\n    ")
       )
     )
   }
@@ -705,7 +705,7 @@ r2.change <- function(
           tmp <- mapply(
             xt = ex_con_term, x = extra_con,
             FUN = function(xt, x) {
-              if (grepl(paste0("\\w", xt, "\\w"), m)) {
+              if (grepl(paste0("\\b", xt, "\\b"), m)) {
                 x
               } else {
                 ""
@@ -741,7 +741,7 @@ r2.change <- function(
           tmp <- mapply(
             xt = ex_con_term, x = extra_con,
             FUN = function(xt, x) {
-              if (grepl(paste0("\\w", xt, "\\w"), m)) {
+              if (grepl(paste0("\\b", xt, "\\b"), m)) {
                 x
               } else {
                 ""
@@ -752,7 +752,28 @@ r2.change <- function(
         }
       )
     )
-    con_exclude <- extra_con[!extra_con %in% c(mod_con_c, mod_con_b)]
+    extra_x <- extra[!extra %in% c(mod_extra_c, mod_extra_b)]
+    if (length(extra_x) > 0) {
+      mod_con_x <- mapply(
+        xt = ex_con_term, x = extra_con,
+        FUN = function(xt, x) {
+          if (
+            grepl(
+              paste0("\\b", xt, "\\b"),
+              extra[!extra %in% c(mod_extra_c, mod_extra_b)]
+            )
+          ) {
+            x
+          } else {
+            ""
+          }
+        }
+      )
+      mod_con_x <- mod_con_x[mod_con_x != ""]
+    } else {
+      mod_con_x <- NULL
+    }
+    con_exclude <- extra_con[!extra_con %in% c(mod_con_c, mod_con_b, mod_con_x)]
     if (length(con_exclude) > 0) {
       warning(
         paste(
@@ -768,7 +789,9 @@ r2.change <- function(
       )
     }
     mod_extra_gen <- unlist(
-      sapply(extra, function(x) x[!x %in% c(mod_extra_c, mod_extra_b)])
+      sapply(
+        extra, function(x) x[!x %in% c(mod_extra_c, mod_extra_b, mod_con_x)]
+      )
     )
   } else {
     mod_extra_c <- NULL
@@ -776,6 +799,7 @@ r2.change <- function(
     mod_extra_b <- NULL
     mod_con_b <- NULL
     mod_extra_gen <- NULL
+    mod_con_x <- NULL
   }
   mods_c <- paste(
     c(
